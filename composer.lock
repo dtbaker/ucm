@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f9b94e6eb2d4e1635feb6a2bc3d4568a",
+    "content-hash": "1fc4ac820d05e71f34349165620dbd79",
     "packages": [
         {
             "name": "dompdf/dompdf",
@@ -451,16 +451,16 @@
         },
         {
             "name": "stripe/stripe-php",
-            "version": "v22.0.0",
+            "version": "v24.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/stripe/stripe-php.git",
-                "reference": "c4c1f658483e717519935222e47af224ef4a508b"
+                "reference": "de33b89b68a161a0792323fe369f1eb6a33a8568"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/stripe/stripe-php/zipball/c4c1f658483e717519935222e47af224ef4a508b",
-                "reference": "c4c1f658483e717519935222e47af224ef4a508b",
+                "url": "https://api.github.com/repos/stripe/stripe-php/zipball/de33b89b68a161a0792323fe369f1eb6a33a8568",
+                "reference": "de33b89b68a161a0792323fe369f1eb6a33a8568",
                 "shasum": ""
             },
             "require": {
@@ -472,7 +472,8 @@
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "3.94.0",
                 "phpstan/phpstan": "^1.2",
-                "phpunit/phpunit": "^8.0 || ^9.0"
+                "phpunit/phpunit": "^8.0 || ^9.0",
+                "symfony/var-dumper": "^5.4 || ^6.4 || ^7.4 || ^8.0"
             },
             "type": "library",
             "extra": {
@@ -507,9 +508,9 @@
             ],
             "support": {
                 "issues": "https://github.com/stripe/stripe-php/issues",
-                "source": "https://github.com/stripe/stripe-php/tree/v22.0.0"
+                "source": "https://github.com/stripe/stripe-php/tree/v24.0.0"
             },
-            "time": "2026-10-01T00:43:03+00:00"
+            "time": "2026-12-17T20:04:04+00:00"
         }
     ],
     "packages-dev": [
@@ -2639,5 +2640,5 @@
     "platform-overrides": {
         "php": "8.2.0"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }
