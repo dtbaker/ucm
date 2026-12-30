@@ -1,5 +1,14 @@
 # Local upgrade test
 
+> **2026-12-31:** the update server in this repository no longer checks purchase codes or talks to
+> Envato, and there is no `upgrade_server_enabled` switch. The check (and its Envato stand-in, cache
+> and the S8 licence scenarios below) lives in `ucm-web/api/licence.php` and is tested there with
+> `php tests/licence-test.php`. Sections below that start the stand-in
+> (`tests/e2e/fixtures/envato-stub.php`, `UCM_ENVATO_*`) describe the old arrangement and need
+> reworking before the next full legacy run: point the server at `tests/e2e/fixtures/update-server.php`
+> or at a checkout of `ucm-web/api`.
+
+
 A repeatable test of the whole update path, run entirely on one machine: build a release,
 install it in a fresh container, publish a newer version from a local update server, and
 check that the installation finds the update, installs it in the right order, migrates its
