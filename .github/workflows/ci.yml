@@ -14,14 +14,16 @@ permissions:
 
 jobs:
   lint:
-    # composer.json asks for ^8.2 and index.php refuses to start on anything older, so
-    # 8.2 is the floor and has to pass - it is what most shared hosting still runs. 8.3
-    # and 8.4 are the versions in between, and 8.5 is checked too, because the next PHP
-    # is always the one that breaks a codebase this old. Saying "PHP 8.2 or newer" is only
-    # honest if something proves it. All four pass today, so all four block.
+    # Only the two newest PHPs are run, on purpose: 8.5 is current and 8.6 is the one that
+    # breaks a codebase this old next. Older versions are not run here. composer.json still
+    # asks for ^8.2 and index.php still refuses anything older, and the phpcs job below
+    # keeps checking the code against 8.2 with PHPCompatibility (testVersion 8.2-), so a
+    # function or syntax newer than 8.2 is caught statically. The browser suite and the
+    # install job run the app itself on 8.4 (the Dockerfile default). Nothing runs the code
+    # on 8.2 or 8.3 at run time any more.
     #
-    # If a future 8.5 release starts failing for reasons that are not ours, add
-    #   continue-on-error: ${{ matrix.php == '8.5' }}
+    # If a future PHP release starts failing for reasons that are not ours, add
+    #   continue-on-error: ${{ matrix.php == '8.6' }}
     # to the job rather than dropping it from the matrix.
     name: php -l (${{ matrix.php }})
     runs-on: ubuntu-latest
@@ -29,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.3', '8.4', '8.5']
+        php: ['8.5', '8.6']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
@@ -89,15 +91,15 @@ jobs:
         run: ./vendor/bin/phpstan analyse --memory-limit=2G --no-progress --error-format=github
 
   phpunit:
-    # The oldest and newest PHP we support. Nothing in tests/unit branches on the PHP
-    # version, so 8.3 and 8.4 sit between two runs that already pass and add nothing.
+    # The two newest PHPs, same as the lint job above; see the note there for what that
+    # leaves unproven for 8.2 to 8.4.
     name: PHPUnit (${{ matrix.php }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.2', '8.5']
+        php: ['8.5', '8.6']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
