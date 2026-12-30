@@ -153,4 +153,4 @@ unset( $fieldset_data );
 ?>
 
 
-<input type="hidden" name="user_id" value="<?php echo $user_id; ?>"/>
+<input type="hidden" name="user_id" value="<?php echo htmlspecialchars( isset( $user_id ) ? (string) $user_id : '', ENT_QUOTES, 'UTF-8' ); ?>"/>

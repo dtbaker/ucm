@@ -281,6 +281,7 @@ class ucm_upgrade_manager
 					$result['message'] .= "Downloading files... <br/>\n";
 					if ( $update = module_config::download_update( $this_update['key'] ) ) {
 						$require_checksums = self::checksums_required( $update );
+						$sent_files        = false;
 						foreach ( $update['plugins'] as $available_update ) {
 							if (
 								$available_update['key'] != $this_update['key']
@@ -290,6 +291,7 @@ class ucm_upgrade_manager
 								// core update bug fix.
 								continue;
 							}
+							$sent_files = true;
 							// have we done this yet?
 							if ( isset( $completed_updates[ $available_update['key'] ] ) ) {
 								continue;
@@ -362,6 +364,14 @@ class ucm_upgrade_manager
 									'offered' => $available_update['available_version'],
 								);
 							}
+						}
+						if ( ! $sent_files ) {
+							// A refusal (a licence code that has gone bad, an outage) is a well formed answer
+							// with no files in it. Nothing was written, so this is not a success.
+							$reason            = isset( $update['message'] ) && is_string( $update['message'] ) ? trim( strip_tags( $update['message'] ) ) : '';
+							$error             = "the update server did not send any files for $plugin_name" . ( strlen( $reason ) ? ': ' . htmlspecialchars( $reason ) : '.' );
+							$errors[]          = $error;
+							$result['message'] .= '<span class="error_text">' . $error . '</span><br/> ';
 						}
 						//exit;
 					} else {

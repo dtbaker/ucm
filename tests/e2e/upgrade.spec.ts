@@ -270,6 +270,34 @@ test.describe('Updating from an update server', () => {
     expect(workingCopy(), 'the update wrote something different from what it was sent').toBe(before);
   });
 
+  test('an install step the server refuses is not reported as a success', async ({ page }) => {
+    // The Upgrade page checks the code before it offers anything, so the way to reach the install
+    // step with a refused code is a code that was good at the check and revoked after it - or a
+    // request made straight to the step, as here, with a code that is a sale of something else.
+    await login(page);
+    const key = await openSettings(page);
+    await saveSettings(page, key, { _installation_code: OTHER_ITEM });
+    try {
+      const before = workingCopy();
+      const result = await postUpgrade(page.request, {
+        install_upgrade: 'yes',
+        via_ajax: 'yes',
+        plugin_name: 'config',
+        form_auth_key: await formAuthKey(page),
+      });
+
+      expect(result.status).toBe(200);
+      const data = JSON.parse(result.body);
+      expect(data.success, `a refused download was reported as a success: ${data.message}`).toBeFalsy();
+      expect(data.errors.length, 'the refusal should be listed as an error').toBeGreaterThan(0);
+      expect(data.message).toContain('was not recognised');
+      expect(data.message).not.toContain('installed</strong> successfully');
+      expect(workingCopy(), 'a refused download must not write anything').toBe(before);
+    } finally {
+      await saveSettings(page, await openSettings(page), { _installation_code: LICENCE });
+    }
+  });
+
   test('an installation already up to date is offered nothing', async ({ page }) => {
     // The server here is this same installation, so there is genuinely nothing to send.
     // An update mechanism that offers an update anyway is one that never stops nagging.

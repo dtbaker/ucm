@@ -17,8 +17,9 @@ class module_finance extends module_base
 	public function __construct() {
 		$this->module_name     = 'finance';
 		$this->module_position = 210;
-		$this->version         = 2.314;
+		$this->version         = 2.315;
 	}
+	// 2.315 - 2026-12-30 - the dashboard popups say which variables dashboard_popup.php gives them
 	// 2.314 - 2026-11-02 - stored values are read without instantiating objects
 	// 2.312 - 2026-10-17 - 4.0.0 relaunch: transactions carry a sub total for the tax report, security token, escaped columns
 	// 2.311 - 2017-06-14 - tax report fixes

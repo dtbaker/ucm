@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Included by dashboard_popup.php, which sets these from the request.
+ *
+ * @var string $start_date Y-m-d
+ * @var string $end_date   Y-m-d
+ */
+
 /*$sql = "SELECT pay.*, i.job_id, p.website_id ";
 $sql .= " FROM `"._DB_PREFIX."invoice_payment` pay ";
 $sql .= " LEFT JOIN `"._DB_PREFIX."invoice` i ON pay.invoice_id = i.invoice_id ";

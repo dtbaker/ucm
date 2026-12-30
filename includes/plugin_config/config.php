@@ -11,7 +11,7 @@ class module_config extends module_base
 	public function __construct() {
 		$this->module_name     = 'config';
 		$this->module_position = 40;
-		$this->version         = 2.439;
+		$this->version         = 2.440;
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -27,6 +27,7 @@ class module_config extends module_base
 	}
 
 	public function init() {
+		//2.440 - 2026-12-30 - an install step the update server refuses is reported as a failure, not a success; the release columns of the core and database rows read the same on every client
 		//2.437 - 2026-10-22 - saving the menu order checks the permission to edit settings
 		//2.436 - 2026-10-17 - release version on the upgrade page
 		//2.435 - 2022-12-27 - uasort boolean error fix

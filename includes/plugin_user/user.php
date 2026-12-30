@@ -13,8 +13,9 @@ class module_user extends module_base
 	public function __construct() {
 		$this->module_name     = 'user';
 		$this->module_position = 550;
-		$this->version         = 2.292;
+		$this->version         = 2.293;
 	}
+	// 2.293 - 2026-12-30 - the contact form's hidden user id is escaped and cannot be undefined
 	// 2.291 - 2026-10-20 - passwords: old unsalted MD5 passwords wrapped in a salted bcrypt hash at upgrade instead of waiting for the next sign in, and bcrypt hashes brought up to PHP's current cost at sign in
 	// 2.290 - 2026-10-17 - 4.0.0 relaunch: security token on saves, sample logins with a known password closed, escaped output
 	// 2.289 - 2017-05-28 - api improvements

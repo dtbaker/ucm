@@ -79,9 +79,12 @@ if ( ! class_exists( 'SimpleXMLElement', false ) ) {
 	}
 }
 
-if ( ! function_exists( 'imap_open' ) ) {
+// IMAP is deliberately not checked: it only collects ticket and newsletter replies, and a site
+// without it works. GD, mbstring and DOM are: without them signatures and PDFs fail outright.
+require_once dirname( __DIR__ ) . '/class.setup_requirements.php';
+foreach ( ucm_setup_requirements::missing_extensions() as $extension_message ) {
 	$setup_errors = true;
-	set_error( 'Sorry IMAP is not enabled on your hosting account. Please contact your host to have this enabled.' );
+	set_error( $extension_message );
 }
 if ( ! function_exists( 'curl_init' ) ) {
 	$setup_errors = true;
