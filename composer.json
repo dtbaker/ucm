@@ -4,7 +4,7 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": "^8.2",
+        "php": "^8.5",
         "ezyang/htmlpurifier": "^4.19",
         "stripe/stripe-php": "^24.0",
         "dompdf/dompdf": "^3.1",
@@ -27,7 +27,7 @@
             "phpstan/extension-installer": true
         },
         "platform": {
-            "php": "8.2.0"
+            "php": "8.5.0"
         }
     },
     "scripts": {

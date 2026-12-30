@@ -12,10 +12,10 @@
  * own licences.
  */
 
-$required_php_version = '8.2.0';
+$required_php_version = '8.5.0';
 if ( version_compare( PHP_VERSION, $required_php_version ) < 0 ) {
 	header( 'Content-Type: text/html; charset=UTF-8' );
-	die( "PHP version of 8.2 or above is REQUIRED to run this software. Current version: " . PHP_VERSION . ". Please contact your hosting provider to upgrade PHP." );
+	die( "PHP version of 8.5 or above is REQUIRED to run this software. Current version: " . PHP_VERSION . ". Please contact your hosting provider to upgrade PHP." );
 }
 
 $start_time   = microtime( true );

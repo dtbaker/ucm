@@ -14,13 +14,10 @@ permissions:
 
 jobs:
   lint:
-    # Only the two newest PHPs are run, on purpose: 8.5 is current and 8.6 is the one that
-    # breaks a codebase this old next. Older versions are not run here. composer.json still
-    # asks for ^8.2 and index.php still refuses anything older, and the phpcs job below
-    # keeps checking the code against 8.2 with PHPCompatibility (testVersion 8.2-), so a
-    # function or syntax newer than 8.2 is caught statically. The browser suite and the
-    # install job run the app itself on 8.4 (the Dockerfile default). Nothing runs the code
-    # on 8.2 or 8.3 at run time any more.
+    # The product supports PHP 8.5 and 8.6 and nothing older, and both are run. composer.json
+    # asks for ^8.5 and index.php refuses anything older, so 8.5 is the floor and 8.6 the next
+    # version to break. The browser suite and the install job run the app itself on 8.5 (the
+    # Dockerfile default).
     #
     # If a future PHP release starts failing for reasons that are not ours, add
     #   continue-on-error: ${{ matrix.php == '8.6' }}
@@ -54,7 +51,7 @@ jobs:
           exit $fail
 
   phpcs:
-    # Also runs PHPCompatibility, which is what mechanically proves the "PHP 8.2 or
+    # Also runs PHPCompatibility, which is what mechanically proves the "PHP 8.5 or
     # newer" claim - it finds functions and syntax that stopped working in a version
     # we say we support.
     name: Coding standard + PHP compatibility
@@ -64,7 +61,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           coverage: none
           tools: cs2pr
       - uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # v3
@@ -75,7 +72,7 @@ jobs:
     # One version. It analyses the same code whichever PHP runs it, and the baseline
     # would catch a version that saw it differently: an entry one version needs and
     # another does not fails the other as an unmatched ignored error. Run on 8.2-8.5 it
-    # agreed on every run it had. 8.4 is what the baseline is generated with locally.
+    # agreed on every run it had. Generate the baseline with the same PHP as the job.
     # Whether the code runs on each version is the lint and phpcs jobs' question.
     name: PHPStan
     runs-on: ubuntu-latest
@@ -84,15 +81,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           coverage: none
       - uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # v3
       - name: PHPStan
         run: ./vendor/bin/phpstan analyse --memory-limit=2G --no-progress --error-format=github
 
   phpunit:
-    # The two newest PHPs, same as the lint job above; see the note there for what that
-    # leaves unproven for 8.2 to 8.4.
+    # The two supported PHPs, same as the lint job above.
     name: PHPUnit (${{ matrix.php }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -126,7 +122,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           coverage: none
       - uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # v3
       - name: Advisories against anything that ships
@@ -250,11 +246,11 @@ jobs:
         with:
           fetch-depth: 0
       # The build runs `composer install` to put vendor/ in the archive, and the lock file
-      # is resolved on PHP 8.4, the version the release is built with. Without this the
+      # is resolved on PHP 8.5, the version the release is built with. Without this the
       # runner's own PHP decides, and it can be a different one.
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           coverage: none
       - name: Build it and check its shape
         run: ./scripts/build-release.sh --verify

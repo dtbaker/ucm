@@ -44,7 +44,8 @@ class module_help extends module_base
 	public function __construct() {
 		$this->module_name     = 'help';
 		$this->module_position = 230;
-		$this->version         = 2.14;
+		$this->version         = 2.15;
+		// 2.15 - 2026-12-30 - no call to curl_close(), deprecated in PHP 8.5 and a no-op since 8.0
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -354,7 +355,6 @@ class module_help extends module_base
 				curl_setopt( $ch, CURLOPT_SSL_VERIFYHOST, 2 );
 				$body = curl_exec( $ch );
 				$code = (int) curl_getinfo( $ch, CURLINFO_HTTP_CODE );
-				curl_close( $ch );
 				if ( 200 === $code && is_string( $body ) ) {
 					$result = $body;
 				}

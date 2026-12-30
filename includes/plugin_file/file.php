@@ -23,7 +23,8 @@ class module_file extends module_base
 	public function __construct() {
 		$this->module_name     = 'file';
 		$this->module_position = 200;
-		$this->version         = 2.576;
+		$this->version         = 2.577;
+		// 2.577 - 2026-12-30 - the status list no longer uses null as an array key (PHP 8.5 deprecation)
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -1522,7 +1523,7 @@ Comment: {COMMENT}
 		$sql      = "SELECT `status` FROM `" . _DB_PREFIX . "file` GROUP BY `status` ORDER BY `status`";
 		$statuses = array();
 		foreach ( qa( $sql ) as $r ) {
-			$statuses[ $r['status'] ] = $r['status'];
+			$statuses[ (string) $r['status'] ] = $r['status'];
 		}
 
 		return $statuses;

@@ -29,7 +29,7 @@ class ucm_upgrade_server
 	 * the three together. A client that reports an older PHP is told so instead of being sent
 	 * files it could not run.
 	 */
-	const MINIMUM_PHP = '8.2.0';
+	const MINIMUM_PHP = '8.5.0';
 
 	/**
 	 * Wire protocol the response advertises.
