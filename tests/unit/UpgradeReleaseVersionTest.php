@@ -112,21 +112,27 @@ class UpgradeReleaseVersionTest extends TestCase
 		$this->assertTrue( ucm_upgrade_server::release_is_newer( '4.0.0', '3.555' ) );
 	}
 
-	public function test_an_old_client_with_no_release_gets_the_old_answer() {
+	public function test_an_old_client_with_no_release_gets_the_old_answer_with_honest_labels() {
 		// Nothing for a client that sent no release and has every plugin: the empty answer.
 		$this->assertNull( $this->answer( array(), null ) );
 
-		// With a plugin on offer, the core rows ride along exactly as they always did:
-		// plugin version numbers and the old wording, nothing about releases.
+		// With a plugin on offer, the core rows ride along as they always did - same rows, same
+		// files, same order - but they no longer read "N/A" going to the highest plugin number.
 		$rows = $this->answer( array( 'faq' => $this->plugin_row( 'faq' ) ), null );
 		$old  = ucm_upgrade_server::install_order(
 			array( 'faq' => $this->plugin_row( 'faq' ) ),
 			ucm_upgrade_server::core_rows( $this->source, 0, 2.3, true, false, 2 )
 		);
-		$this->assertSame( $old, $rows );
-		$this->assertSame( 'N/A', $rows['corefiles']['installed_version'] );
-		$this->assertSame( 2.3, $rows['corefiles']['available_version'] );
-		$this->assertSame( 'Core application files', $rows['corefiles']['description'] );
+		foreach ( array( 'files', 'folders', 'recommended', 'force', 'key' ) as $field ) {
+			$this->assertSame( $old['corefiles'][ $field ], $rows['corefiles'][ $field ], "corefiles $field is unchanged" );
+			$this->assertSame( $old['database'][ $field ], $rows['database'][ $field ], "database $field is unchanged" );
+		}
+		$this->assertSame( array_keys( $old ), array_keys( $rows ) );
+		$this->assertSame( 'Earlier version', $rows['corefiles']['installed_version'] );
+		$this->assertSame( '4.0.1', $rows['corefiles']['available_version'] );
+		$this->assertSame( 'Earlier version', $rows['database']['installed_version'] );
+		$this->assertSame( '4.0.1', $rows['database']['available_version'] );
+		$this->assertSame( 'Core application files ( 4.0.1: fixed the footer (on 2026-11-02))', $rows['corefiles']['description'] );
 
 		// And asking for the core rows by name still works without a release.
 		$this->assertSame( array( 'corefiles', 'database' ), array_keys( (array) $this->answer( array(), null, 'corefiles' ) ) );
@@ -154,8 +160,9 @@ class UpgradeReleaseVersionTest extends TestCase
 
 		$this->assertSame( array( 'corefiles', 'database', 'faq' ), array_keys( $rows ) );
 		$this->assertSame( '4.0.1', $rows['corefiles']['available_version'] );
-		// The database row keeps the number the old client knows.
-		$this->assertSame( 2.3, $rows['database']['available_version'] );
+		// The database row is labelled with the same releases, not the highest plugin number.
+		$this->assertSame( '4.0.1', $rows['database']['installed_version'] );
+		$this->assertSame( '4.0.1', $rows['database']['available_version'] );
 	}
 
 	public function test_the_newest_changelog_line_under_the_release_is_used() {

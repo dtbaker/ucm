@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Included by dashboard_popup.php, which sets these from the request.
+ *
+ * @var string $start_date Y-m-d
+ * @var string $end_date   Y-m-d
+ */
+
 // find all task LOGS completed within these dayes
 if ( $end_date == $start_date ) {
 	$end_date = date( 'Y-m-d', strtotime( '+1 day', strtotime( $end_date ) ) );

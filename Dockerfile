@@ -9,6 +9,11 @@ RUN a2enmod rewrite
 # Install mysqli extension (required for UCM)
 RUN docker-php-ext-install mysqli pdo_mysql
 
+# GD, which the product needs for signature images and images in PDFs, and which the setup
+# wizard now checks for. Without it in the test image, those paths would go untested.
+RUN apt-get update && apt-get install -y libpng-dev libjpeg-dev libfreetype6-dev && rm -rf /var/lib/apt/lists/* \
+	&& docker-php-ext-configure gd --with-freetype --with-jpeg && docker-php-ext-install gd
+
 # Install IMAP extension (requires libc-client - available in Bookworm). PHP 8.4 moved it out
 # of core to PECL, and the PECL release needs 8.3+, so 8.3 and older build the bundled one.
 RUN apt-get update && apt-get install -y libc-client2007e-dev libkrb5-dev libssl-dev && rm -rf /var/lib/apt/lists/* \

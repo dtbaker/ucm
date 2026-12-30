@@ -20,6 +20,9 @@
  */
 class ucm_upgrade_server
 {
+	/** What the release columns say for a client that did not send its own release. */
+	const UNKNOWN_RELEASE = 'Earlier version';
+
 	/**
 	 * Wire protocol the response advertises.
 	 *
@@ -615,27 +618,37 @@ class ucm_upgrade_server
 	}
 
 	/**
-	 * Label the `corefiles` row with the releases, for a client that sent its own.
+	 * Label the `corefiles` and `database` rows with the releases.
 	 *
-	 * The row shows the client's release going to this server's, with the release's
-	 * changelog line, instead of the plugin version number it shows an old client.
+	 * The rows show the client's release going to this server's, with the release's
+	 * changelog line on the core row, instead of the plugin version numbers (the base files
+	 * had none, so they read "N/A", and the database row showed 2.2 going to the highest
+	 * plugin number). A client that sent no release, which is every install older than
+	 * 4.0.1, is shown "Earlier version" going to this server's release: honest about not
+	 * knowing, and still the number a buyer recognises as the one on offer. Both rows are
+	 * display only, on old clients and new.
 	 *
 	 * @param array<string, array<string, mixed>> $core_rows       From core_rows().
 	 * @param string                              $server_release  This server's _SCRIPT_VERSION.
-	 * @param string                              $client_release  What client_release() made of the request.
+	 * @param string                              $client_release  What client_release() made of the request, or ''.
 	 * @param string|false                        $init_source     This server's init.php.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
 	public static function label_release( array $core_rows, $server_release, $client_release, $init_source ) {
-		if ( ! strlen( (string) $client_release ) || ! strlen( (string) $server_release ) || ! isset( $core_rows['corefiles'] ) ) {
+		if ( ! strlen( (string) $server_release ) || ! isset( $core_rows['corefiles'] ) ) {
 			return $core_rows;
 		}
-		$line = self::release_changelog_line( $init_source );
+		$installed = strlen( (string) $client_release ) ? (string) $client_release : self::UNKNOWN_RELEASE;
+		$line      = self::release_changelog_line( $init_source );
 
-		$core_rows['corefiles']['installed_version'] = (string) $client_release;
+		$core_rows['corefiles']['installed_version'] = $installed;
 		$core_rows['corefiles']['available_version'] = (string) $server_release;
 		$core_rows['corefiles']['description']       = 'Core application files' . ( strlen( $line ) ? ' ( ' . $line . ')' : '' );
+		if ( isset( $core_rows['database'] ) ) {
+			$core_rows['database']['installed_version'] = $installed;
+			$core_rows['database']['available_version'] = (string) $server_release;
+		}
 
 		return $core_rows;
 	}
