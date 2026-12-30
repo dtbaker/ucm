@@ -157,7 +157,10 @@ function ucm_upgrade_server_respond() {
 		if ( ! headers_sent() ) {
 			header( 'Content-Type: application/json; charset=utf-8' );
 		}
-		echo json_encode( ucm_upgrade_server::php_refusal( $client_php ) );
+		// client_php_version() has already restricted this to digits, dots and a few suffix
+		// characters. htmlspecialchars() changes none of those; it is here so the value is
+		// escaped where it is printed, which is where a scanner looks for it.
+		echo json_encode( ucm_upgrade_server::php_refusal( htmlspecialchars( $client_php, ENT_QUOTES, 'UTF-8' ) ) );
 
 		return;
 	}
