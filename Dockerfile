@@ -1,6 +1,6 @@
-# Default PHP is 8.4. For a different one (the product supports 8.2 and up):
-#   docker compose build --build-arg PHP_VERSION=8.2
-ARG PHP_VERSION=8.4
+# Default PHP is 8.5, the oldest the product supports. For a newer one:
+#   docker compose build --build-arg PHP_VERSION=8.6
+ARG PHP_VERSION=8.5
 FROM php:${PHP_VERSION}-apache-bookworm
 
 # Enable mod_rewrite for URL rewriting

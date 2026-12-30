@@ -28,7 +28,8 @@ class module_paymethod_square extends module_base
 	public function __construct() {
 		$this->module_name     = 'paymethod_square';
 		$this->module_position = 410;
-		$this->version         = 2.1;
+		$this->version         = 2.2;
+		// 2.2 - 2026-12-30 - no call to curl_close(), deprecated in PHP 8.5 and a no-op since 8.0
 	}
 
 	function init() {

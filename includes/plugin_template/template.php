@@ -21,7 +21,8 @@ class module_template extends module_base
 	public function __construct() {
 		$this->module_name     = 'template';
 		$this->module_position = 510;
-		$this->version         = 2.262;
+		$this->version         = 2.263;
+		// 2.263 - 2026-12-30 - a null template key is read as an empty one without a PHP 8.5 deprecation
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -340,6 +341,8 @@ class module_template extends module_base
 	}
 
 	public static function &get_template_by_key( $template_key ) {
+		// A null key was always read as '', and PHP 8.5 deprecates using null as an array offset.
+		$template_key = (string) $template_key;
 		if ( ! count( self::$_templates ) ) {
 			self::_load_all_templates();
 		}

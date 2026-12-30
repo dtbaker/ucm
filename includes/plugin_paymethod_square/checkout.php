@@ -260,7 +260,6 @@ class ucm_square_checkout
 		$raw    = curl_exec( $ch );
 		$status = (int) curl_getinfo( $ch, CURLINFO_HTTP_CODE );
 		$error  = curl_error( $ch );
-		curl_close( $ch );
 
 		if ( $raw === false ) {
 			return array( 'ok' => false, 'status' => $status, 'body' => array(), 'transport_error' => $error !== '' ? $error : 'no response' );

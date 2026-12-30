@@ -49,10 +49,10 @@ jobs:
           # The commit CI passed, not whatever master is by the time this starts. For a
           # manual run there is no workflow_run, and this is the branch that was picked.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-      # The build runs `composer install` and the lock file is for PHP 8.4.
+      # The build runs `composer install` and the lock file is for PHP 8.5.
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           coverage: none
       - name: Build the release archive (same as CI)
         run: ./scripts/build-release.sh --verify

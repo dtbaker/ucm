@@ -23,7 +23,8 @@ class module_paymethod_paypal extends module_base
 	public function __construct() {
 		$this->module_name     = 'paymethod_paypal';
 		$this->module_position = 390;
-		$this->version         = 2.262;
+		$this->version         = 2.263;
+		// 2.263 - 2026-12-30 - no call to curl_close(), deprecated in PHP 8.5 and a no-op since 8.0
 	}
 
 	function init() {
