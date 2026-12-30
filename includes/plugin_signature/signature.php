@@ -17,7 +17,7 @@ class module_signature extends module_base
 	public function __construct() {
 		$this->module_name     = 'signature';
 		$this->module_position = 450;
-		$this->version         = 2.211;
+		$this->version         = 2.212;
 	}
 
 	function init() {
@@ -25,6 +25,7 @@ class module_signature extends module_base
 		// 2.1 - 2014-07-09 - initial release
 		// 2.2 - 2014-07-12 - staff and customer signature from same login account support
 		// 2.21 - 2014-07-12 - staff and customer signature from same login account support
+		// 2.212 - 2026-12-30 - the public signature link is only answered when its hash checks out, and the job and task from the popup are only taken from a signed-in user; reported privately by Peter Wilfahrt (@p-w)
 		// 2.211 - 2026-10-17 - 4.0.0 relaunch: public pages no longer crash, PHP errors in the quote to invoice walk fixed
 
 		if ( self::is_plugin_enabled() ) {
@@ -108,6 +109,17 @@ class module_signature extends module_base
 		switch ( $hook ) {
 			case 'signature_job_task':
 				$args = json_decode( (string) base64_decode( ucm_request_string( 'i' ) ), true );
+				if ( ! is_array( $args ) ) {
+					$args = array();
+				}
+				$hash = ucm_request_string( 'hash' );
+				if ( ! $hash || ! hash_equals( self::link_public_signature_job_task( $args, true ), $hash ) ) {
+					die( 'Bad link, try again' );
+				}
+				// job and task ids taken from the request (the popup ajax url) are only for logged in users.
+				if ( empty( $args['job_id'] ) && ! module_security::is_logged_in() ) {
+					die( 'Bad link, try again' );
+				}
 				include( 'pages/signature_job_task.php' );
 				break;
 		}
