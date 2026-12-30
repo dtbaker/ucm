@@ -22,7 +22,7 @@ class module_paymethod_stripe extends module_base
 	public function __construct() {
 		$this->module_name     = 'paymethod_stripe';
 		$this->module_position = 400;
-		$this->version         = 2.248;
+		$this->version         = 2.249;
 	}
 
 	/**
@@ -39,7 +39,7 @@ class module_paymethod_stripe extends module_base
 			'stripe' => array(
 				'name'       => 'Stripe PHP',
 				'package'    => 'stripe/stripe-php',
-				'constraint' => '^22.0',
+				'constraint' => '^24.0',
 				'class'      => 'Stripe\\StripeClient',
 				'bundled'    => '',
 				'feature'    => 'Stripe Checkout payments',
@@ -59,6 +59,7 @@ class module_paymethod_stripe extends module_base
 	}
 
 	function init() {
+		// 2.249 - 2026-12-30 - Stripe PHP library 24 (API version 2026-12-16.endive); Checkout Sessions and webhook verification unchanged
 		// 2.248 - 2026-11-02 - the dead bundled stripe-php 1.11.0 and the old Charges form are removed (the folder is deleted on upgrade); stored values are read without instantiating objects
 		// 2.247 - 2026-10-17 - Stripe PHP library 22, on Stripe API version 2026-09-30.endive
 		// 2.246 - 2026-10-17 - 4.0.0 relaunch: Stripe Checkout Sessions for payments and subscriptions, clearer key setup

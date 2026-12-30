@@ -17,7 +17,7 @@ class module_theme_adminlte extends module_base
 	public function __construct() {
 		$this->module_name     = 'theme_adminlte';
 		$this->module_position = 0;
-		$this->version         = 2.160;
+		$this->version         = 2.161;
 	}
 
 	public function init() {

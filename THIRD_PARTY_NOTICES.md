@@ -12,10 +12,10 @@ GPL-3.0, so that text is there too.
 | PHP Font Lib | 1.0.2 | [LGPL-2.1-or-later](LICENSES/LGPL-2.1.txt) | Fabien Menager and contributors | `vendor/dompdf/php-font-lib` |
 | PHP SVG Lib | 1.0.2 | [LGPL-3.0-or-later](LICENSES/LGPL-3.0.txt) | Fabien Menager and contributors | `vendor/dompdf/php-svg-lib` |
 | Sabberworm PHP CSS Parser | 9.5.0 | [MIT](LICENSES/MIT.txt) | Raphael Schweikert and contributors | `vendor/sabberworm/php-css-parser` |
-| HTML5-PHP | 2.12.0 | [MIT](LICENSES/MIT.txt) | Matt Butcher, Matt Farina and contributors | `vendor/masterminds/html5` |
+| HTML5-PHP | 2.15.1 | [MIT](LICENSES/MIT.txt) | Matt Butcher, Matt Farina and contributors | `vendor/masterminds/html5` |
 | DejaVu Sans fonts (used by dompdf) | 2.37 | [Bitstream Vera and Arev licence, with public-domain DejaVu changes](LICENSES/DejaVu-Fonts.txt) | Bitstream, Inc., Tavmjong Bah and the DejaVu authors | `vendor/dompdf/dompdf/lib/fonts/DejaVuSans.ttf` |
-| PHPMailer | 6.12.0 | [LGPL-2.1-only](LICENSES/LGPL-2.1.txt) | Marcus Bointon, Jim Jagielski, Andy Prevost and contributors | `vendor/phpmailer/phpmailer` |
-| Stripe PHP bindings | 22.0.0 | [MIT](LICENSES/MIT.txt) | Stripe, Inc. | `vendor/stripe/stripe-php` |
+| PHPMailer | 7.5.3 | [LGPL-2.1-only](LICENSES/LGPL-2.1.txt) | Marcus Bointon, Jim Jagielski, Andy Prevost and contributors | `vendor/phpmailer/phpmailer` |
+| Stripe PHP bindings | 24.0.0 | [MIT](LICENSES/MIT.txt) | Stripe, Inc. | `vendor/stripe/stripe-php` |
 | jQuery UI CSS theme "smoothness" | 1.9.2 | [MIT](LICENSES/MIT.txt) | jQuery Foundation and other contributors | `css/smoothness` |
 | jQuery UI CSS theme "ui-lightness" | 1.8.1 | [MIT](LICENSES/MIT.txt) OR [GPL-2.0](LICENSES/GPL-2.0.txt) | jQuery UI authors | `css/ui-lightness` |
 | wdCalendar (jQuery calendar widget) | unversioned | [MIT](LICENSES/MIT.txt) (published upstream as MIT or GPL-3.0; the bundled files carry no licence header) | The wdCalendar authors | `includes/plugin_calendar/wdCalendar/src/Plugins` |
@@ -51,4 +51,4 @@ GPL-3.0, so that text is there too.
 | jQuery | 2.1.1 | [MIT](LICENSES/MIT.txt) | jQuery Foundation, Inc. | `includes/plugin_theme_adminlte/js/jquery.min.js` |
 | TinyMCE | 3.4.4 | [LGPL-2.1-or-later](LICENSES/LGPL-2.1.txt) | Moxiecode Systems AB | `js/tiny_mce3.4.4` |
 | HTML Purifier (Composer) | v4.19.1 | [LGPL-2.1-or-later](LICENSES/LGPL-2.1.txt) | Edward Z. Yang | `vendor/ezyang/htmlpurifier` |
-| Stripe PHP bindings (Composer) | v22.0.0 | [MIT](LICENSES/MIT.txt) | Stripe, Inc. | `vendor/stripe/stripe-php` |
+| Stripe PHP bindings (Composer) | v24.0.0 | [MIT](LICENSES/MIT.txt) | Stripe, Inc. | `vendor/stripe/stripe-php` |

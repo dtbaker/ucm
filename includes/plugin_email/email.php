@@ -15,11 +15,11 @@ class module_email extends module_base
 	public function __construct() {
 		$this->module_name     = 'email';
 		$this->module_position = 160;
-		$this->version         = 2.367;
+		$this->version         = 2.368;
 	}
 
 	/**
-	 * Sending goes through PHPMailer 6, managed by Composer. The copy of PHPMailer 5 that
+	 * Sending goes through PHPMailer 7, managed by Composer. The copy of PHPMailer 5 that
 	 * used to sit in this folder is gone and is not a fallback: it had known security
 	 * problems, so there is nothing to fall back to.
 	 *
@@ -30,7 +30,7 @@ class module_email extends module_base
 			'phpmailer' => array(
 				'name'       => 'PHPMailer',
 				'package'    => 'phpmailer/phpmailer',
-				'constraint' => '^6.9',
+				'constraint' => '^7.5',
 				'class'      => 'PHPMailer\\PHPMailer\\PHPMailer',
 				'bundled'    => '',
 				'feature'    => 'Sending email',
@@ -64,6 +64,7 @@ class module_email extends module_base
 	}
 
 	function init() {
+		// 2.368 - 2026-12-30 - PHPMailer 7.5 from Composer (security fixes: header injection, STARTTLS buffer, attachment names); no code changes needed
 		// 2.367 - 2026-11-02 - 4.0.1 PHPMailer 6 from Composer replaces the bundled PHPMailer 5.2.21 (security fixes); the old files are removed on upgrade; stored values never rebuild objects; the after-send hook is limited to a module's email_sent method
 		// 2.366 - 2026-10-17 - 4.0.0 relaunch: security token on saves, contract accept works with emails blocked, compose warning fixed
 		// 2.365 - 2021-04-07 - php8 compatibility fix

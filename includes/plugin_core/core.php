@@ -5,7 +5,7 @@ class module_core extends module_base
 	public function __construct() {
 		$this->module_name     = 'core';
 		$this->module_position = 1;
-		$this->version         = 2.155;
+		$this->version         = 2.156;
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
