@@ -19,7 +19,14 @@ if ( ! $job_id || ! $task_id ) {
 	die( 'Bad link, try again' );
 }
 
-$job_data = module_job::get_job( $job_id, false, true );
+// A signed-in user is held to what their role lets them see: the popup takes the job and task
+// from the request, so without this any login could open the sign-off page for any job. Someone
+// arriving on a signed link has no session, and the hash already vouched for the job.
+$signed_in = module_security::is_logged_in();
+if ( $signed_in && ! module_job::can_i( 'view', 'Jobs' ) ) {
+	die( 'Incorrect link, please report this issue.' );
+}
+$job_data = module_job::get_job( $job_id, true, ! $signed_in );
 $job_task = module_job::get_task( $job_id, $task_id );
 if ( ! $job_data || $job_data['job_id'] != $job_id || ! $job_task || $job_task['task_id'] != $task_id ) {
 	die( 'Incorrect link, please report this issue.' );
