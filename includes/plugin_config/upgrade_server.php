@@ -10,9 +10,12 @@
  * application, so it is linted, tested, and updated by the same git pull that updates
  * everything else.
  *
- * It is off unless somebody turns it on. An ordinary installation has no business handing
- * its own source code to anonymous callers, so this refuses to run unless the including
- * script defines _UCM_UPGRADE_SERVER or the `upgrade_server_enabled` setting is on.
+ * It only runs behind a wrapper that has already checked the purchase code. An ordinary
+ * installation has no business handing its own source code to anonymous callers, so this
+ * answers 404 unless the including script defines _UCM_UPGRADE_SERVER, and refuses any
+ * request the wrapper did not leave a valid licence verdict for in
+ * $GLOBALS['ucm_upgrade_licence']. The public wrapper is ucm-web/api/upgrade.php, which
+ * owns the Envato check and its cache; nothing here talks to Envato.
  *
  * The response shape is the old one with extra keys bolted on. See ucm_upgrade_server.
  */
@@ -29,9 +32,8 @@ if ( ! defined( '_UCM_FOLDER' ) ) {
 }
 
 require_once _UCM_FOLDER . 'includes/plugin_config/class.upgrade_server.php';
-require_once _UCM_FOLDER . 'includes/plugin_config/class.licence_check.php';
 
-if ( ! defined( '_UCM_UPGRADE_SERVER' ) && ! module_config::c( 'upgrade_server_enabled', 0 ) ) {
+if ( ! defined( '_UCM_UPGRADE_SERVER' ) ) {
 	if ( ! headers_sent() ) {
 		header( 'HTTP/1.1 404 Not Found' );
 		header( 'Content-Type: text/plain; charset=utf-8' );
@@ -113,41 +115,22 @@ function ucm_upgrade_server_respond() {
 	$client_release = ucm_upgrade_server::client_release( isset( $_REQUEST['release_version'] ) ? $_REQUEST['release_version'] : null );
 	$server_release = defined( '_SCRIPT_VERSION' ) ? (string) _SCRIPT_VERSION : '';
 
-	// Updates are for installations with a CodeCanyon purchase code. Everything below this
-	// point hands out files, so a request without a valid one stops here with a message the
-	// client shows. See ucm_licence_check.
-	// The public endpoint in front of this installation (ucm-web/api/upgrade.php) checks the
-	// code itself, with a database cache, and leaves a good answer here. It is a PHP variable
-	// no request can set; without it this installation checks the code on its own.
-	if ( isset( $GLOBALS['ucm_upgrade_licence']['status'], $GLOBALS['ucm_upgrade_licence']['codes'] )
-		&& ucm_licence_check::VALID === $GLOBALS['ucm_upgrade_licence']['status']
-		&& is_array( $GLOBALS['ucm_upgrade_licence']['codes'] ) ) {
-		$licence = $GLOBALS['ucm_upgrade_licence'];
-	} else {
-		$licence_cache_directory = module_config::c( 'upgrade_server_licence_cache_dir', '' );
-		if ( ! $licence_cache_directory ) {
-			$licence_cache_directory = rtrim( sys_get_temp_dir(), '/' ) . '/ucm-licence-cache';
-		}
-		$licence = ucm_licence_check::check(
-			ucm_licence_check::codes_from_request( isset( $_REQUEST['installation_code'] ) ? $_REQUEST['installation_code'] : '' ),
-			null,
-			$licence_cache_directory
-		);
-	}
-	if ( ucm_licence_check::VALID !== $licence['status'] ) {
+	// Updates are for installations with a CodeCanyon purchase code, and the wrapper in front
+	// of this file has checked it. Everything below this point hands out files, so a request
+	// the wrapper left no valid verdict for stops here. The verdict is a PHP variable no
+	// request can set. If the wrapper's own gate is ever bypassed, this is what keeps the
+	// files in.
+	if ( ! isset( $GLOBALS['ucm_upgrade_licence']['status'], $GLOBALS['ucm_upgrade_licence']['codes'] )
+		|| ucm_upgrade_server::LICENCE_VALID !== $GLOBALS['ucm_upgrade_licence']['status']
+		|| ! is_array( $GLOBALS['ucm_upgrade_licence']['codes'] ) ) {
 		if ( ! headers_sent() ) {
 			header( 'Content-Type: application/json; charset=utf-8' );
 		}
-		// A JSON body built from fixed strings; the request only picks which of them. The
-		// status is mapped onto the class constants here so that no request value reaches the
-		// output, which is also what lets a scanner see it.
-		$refusal_status = ucm_licence_check::NONE === $licence['status']
-			? ucm_licence_check::NONE
-			: ( ucm_licence_check::INVALID === $licence['status'] ? ucm_licence_check::INVALID : ucm_licence_check::UNAVAILABLE );
-		echo json_encode( ucm_licence_check::refusal( $refusal_status, true === $return_base_system_in_zip ) );
+		echo json_encode( ucm_upgrade_server::unverified_refusal() );
 
 		return;
 	}
+	$licence = $GLOBALS['ucm_upgrade_licence'];
 
 	// A client that says which PHP it runs, and runs one this release no longer supports, is
 	// told so before any file is handed over: the files would stop its site. Clients from

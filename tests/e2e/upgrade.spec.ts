@@ -25,16 +25,16 @@ import { login, formAuthKey } from './seed';
 
 const SETTINGS_URL = '/?m[]=config&p[]=config_settings&_process=save_config';
 const UPGRADE_URL = '/?m[]=config&p[]=config_upgrade';
-const SERVER_URL = 'http://localhost/includes/plugin_config/upgrade_server.php';
+const SERVER_URL = 'http://localhost/tests/e2e/fixtures/update-server.php';
+const SERVER_FILE = '/includes/plugin_config/upgrade_server.php';
 const SCOPE = 'includes/plugin_config';
 
-/** Purchase codes the stand-in for Envato's API (tests/e2e/fixtures/envato-stub.php) knows. */
+/** Purchase codes the test wrapper (tests/e2e/fixtures/update-server.php) knows. */
 const LICENCE = '00000000-e2e0-4000-8000-000000000001';
 const OTHER_ITEM = '00000000-e2e0-4000-8000-000000000002';
-const OUTAGE = '00000000-e2e0-4000-8000-0000000000ff';
 
 /** Settings this spec changes, and what they were before it started. */
-const CHANGED = ['upgrade_server_enabled', 'ucm_upgrade_url', '_installation_code'] as const;
+const CHANGED = ['ucm_upgrade_url', '_installation_code'] as const;
 const originals: Record<string, string> = {};
 
 /**
@@ -87,7 +87,6 @@ test.describe('Updating from an update server', () => {
     const key = await openSettings(page);
     Object.assign(originals, await readSettings(page, CHANGED));
     await saveSettings(page, key, {
-      upgrade_server_enabled: '1',
       ucm_upgrade_url: SERVER_URL,
       // The update server only answers a request that carries a purchase code it can verify.
       _installation_code: LICENCE,
@@ -101,7 +100,6 @@ test.describe('Updating from an update server', () => {
     await login(page);
     const key = await openSettings(page);
     await saveSettings(page, key, {
-      upgrade_server_enabled: originals.upgrade_server_enabled || '0',
       ucm_upgrade_url: originals.ucm_upgrade_url || 'https://api.ultimateclientmanager.com/upgrade.php',
       _installation_code: originals._installation_code || '',
     });
@@ -122,51 +120,31 @@ test.describe('Updating from an update server', () => {
     expect(data.available_updates.plugins.config.files.length).toBeGreaterThan(0);
   });
 
-  test('a request with no purchase code, or one that is not a sale of UCM, gets a message and no files', async ({ request }) => {
-    const path = SERVER_URL.replace('http://localhost', '');
-    const ask = async (code: string | null) => {
+  test('the server file answers nothing when it is reached directly', async ({ request }) => {
+    // Only a wrapper that has checked the purchase code may run it. Anyone else's request for
+    // the file itself, with or without a code, is a 404 and no files.
+    for (const code of [null, LICENCE]) {
       const form: Record<string, string> = { current_plugins: '{}', requested_plugin: 'config', get_file_contents: '1', client_protocol: '2' };
       if (code !== null) form.installation_code = code;
-      const response = await request.post(path, { form });
-      expect(response.status()).toBe(200);
-      return JSON.parse(await response.text());
-    };
-
-    for (const code of [null, 'free', 'not-a-code', OTHER_ITEM, '00000000-e2e0-4000-8000-000000000003']) {
-      const data = await ask(code);
-      expect(data.available_updates.plugins, `code ${code}`).toEqual([]);
-      expect(data.available_updates.licence_required, `code ${code}`).toBe(true);
-      expect(data.available_updates.message, `code ${code}`).toMatch(/licence code/i);
+      const response = await request.post(SERVER_FILE, { form, failOnStatusCode: false });
+      expect(response.status(), `code ${code}`).toBe(404);
+      expect(await response.text()).not.toContain('available_updates');
     }
-    const unreachable = await ask(OUTAGE);
-    expect(unreachable.available_updates.plugins).toEqual([]);
-    expect(unreachable.available_updates.message).toContain('try again');
   });
 
-  test('the one-file installer\'s zip needs a purchase code too', async ({ request }) => {
-    const path = SERVER_URL.replace('http://localhost', '');
-    const ask = (code: string | null) => {
-      const form: Record<string, string> = { current_version: '0', get_file_contents: '1', return_as_zip: '1', return_base_system_in_zip: '1' };
-      if (code !== null) form.installation_code = code;
-      return request.post(path, { form, failOnStatusCode: false });
-    };
-
-    for (const code of [null, OTHER_ITEM]) {
-      const response = await ask(code);
-      expect(response.status(), `code ${code}`).toBe(200);
-      expect(response.headers()['content-type'], `code ${code}`).toContain('application/json');
+  test('a request the wrapper left no licence verdict for is refused, whatever it asks for', async ({ request }) => {
+    const path = SERVER_URL.replace('http://localhost', '') + '?verdict=none';
+    for (const extra of [{}, { return_base_system_in_zip: '1', return_as_zip: '1' }]) {
+      const response = await request.post(path, {
+        form: { installation_code: LICENCE, current_plugins: '{}', requested_plugin: 'config', get_file_contents: '1', client_protocol: '2', ...extra },
+      });
+      expect(response.status()).toBe(200);
+      expect(response.headers()['content-type']).toContain('application/json');
       const data = JSON.parse(await response.text());
-      expect(data.available_updates.licence_required, `code ${code}`).toBe(true);
-    }
-    expect(JSON.parse(await (await ask(null)).text()).available_updates.message).toContain('one-file installer');
-
-    // A valid code gets past the licence check. This installation is a working copy, not a
-    // built release, so it has no file list to zip and says so; what matters is that the
-    // answer is not a licence refusal.
-    const allowed = await ask(LICENCE);
-    const body = await allowed.body();
-    if (body.subarray(0, 2).toString() !== 'PK') {
-      expect(JSON.parse(body.toString()).available_updates.licence_required).toBeUndefined();
+      expect(Object.keys(data.available_updates.plugins)).toHaveLength(0);
+      expect(data.available_updates.licence_required).toBe(true);
+      expect(data.available_updates.message).toContain('not available from this address');
+      expect(data.licence_codes).toEqual([]);
     }
   });
 
