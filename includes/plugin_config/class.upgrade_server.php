@@ -24,6 +24,14 @@ class ucm_upgrade_server
 	const UNKNOWN_RELEASE = 'Earlier version';
 
 	/**
+	 * The oldest PHP the release in this tree runs on. It has to match index.php, which is the
+	 * check that actually stops the application, and composer.json; UpgradePhpGuardTest holds
+	 * the three together. A client that reports an older PHP is told so instead of being sent
+	 * files it could not run.
+	 */
+	const MINIMUM_PHP = '8.2.0';
+
+	/**
 	 * Wire protocol the response advertises.
 	 *
 	 * 1 (implied by its absence) is the original: file bodies, no integrity check at all.
@@ -562,6 +570,51 @@ class ucm_upgrade_server
 		}
 
 		return $value;
+	}
+
+	/**
+	 * The PHP version a client says it runs, or '' when it did not say.
+	 *
+	 * Clients from 4.0.1 send `php_version`. Older ones do not, and nothing can be said about
+	 * them, so they are never refused. Anything that does not look like a version counts as
+	 * nothing, which also keeps the request out of the message built from it.
+	 */
+	public static function client_php_version( $value ) {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+		$value = trim( (string) $value );
+		if ( strlen( $value ) > 32 || ! preg_match( '#^\d+\.\d+(\.\d+)?([.\-+~][0-9A-Za-z.\-+~]*)?$#', $value ) ) {
+			return '';
+		}
+
+		return $value;
+	}
+
+	/** Whether a client that reported its PHP runs one older than this release supports. */
+	public static function php_too_old( $client_php ) {
+		return strlen( (string) $client_php ) > 0 && version_compare( (string) $client_php, self::MINIMUM_PHP, '<' );
+	}
+
+	/**
+	 * The answer for a client whose PHP is too old: the same shape as "nothing to update", so
+	 * every client version shows the message and stops rather than reporting an error.
+	 *
+	 * @param string $client_php What client_php_version() returned, so it is a plain version.
+	 */
+	public static function php_refusal( $client_php ) {
+		$minimum = implode( '.', array_slice( explode( '.', self::MINIMUM_PHP ), 0, 2 ) );
+
+		return array(
+			'available_updates' => array(
+				'message'      => 'This release needs PHP ' . $minimum . ' or newer, and this server runs PHP ' . $client_php . '. Nothing has been changed. Ask your host to switch your account to PHP ' . $minimum . ' or newer (most control panels have a PHP version selector), then check for updates again.',
+				'new_version'  => 0,
+				'plugins'      => array(),
+				'check_again'  => 0,
+				'php_required' => self::MINIMUM_PHP,
+			),
+			'licence_codes'     => array(),
+		);
 	}
 
 	/**
