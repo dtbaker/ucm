@@ -54,10 +54,10 @@ rm -f "$MAIN/composer.json" "$MAIN/composer.lock"
 
 echo "Writing the release file list..."
 # Every file in Main Files, this list included. The update server builds the old one-file
-# installer's zip from it (ucm_upgrade_server::release_manifest), so that zip and this one
+# installer's zip from it (api/server in the ucm-web repository), so that zip and this one
 # cannot drift apart: the server used to keep its own list of folders, and it fell behind
 # the product without anyone noticing. Written last, so vendor/ is in it. The path has to
-# match ucm_upgrade_server::RELEASE_MANIFEST.
+# match ucm_upgrade_server::RELEASE_MANIFEST in ucm-web's api/server/class.upgrade_server.php.
 MANIFEST="includes/release-files.txt"
 {
 	echo "# Every file in this release. Written by scripts/build-release.sh; the update server"

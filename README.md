@@ -125,13 +125,14 @@ quotes. Every release:
    bumped never reaches an existing install. The comment is what the update screen shows
    as the description.
 3. **Core files travel with the release version.** `init.php`, `design_header.php`,
-   `includes/functions.php` and the rest of the core list (`CORE_FILES` in
-   `includes/plugin_config/class.upgrade_server.php`) are offered whenever the server's
+   `includes/functions.php` and the rest of the core list (`CORE_FILES` in the update
+   server, `api/server/class.upgrade_server.php` in the website repository) are offered whenever the server's
    `_SCRIPT_VERSION` is newer than the one the install reports, so a release that changes
    only core files needs step 1 and nothing else. The update screen shows the newest
    changelog line under `_SCRIPT_VERSION` as their description. They are also sent with
    any plugin update. A 3.x install reports no release, so it gets core files only with a
-   plugin update.
+   plugin update. A new core file has to be added to `CORE_FILES` there too; the website
+   repository's weekly test run fails when one is missing.
 4. **Images, `css/` and `js/` outside that core list do not travel at all**, except in a
    fresh zip install. Put new assets inside a plugin, as `includes/plugin_theme/images/`
    does, so they arrive with it.
@@ -140,14 +141,14 @@ quotes. Every release:
 
 ### The update server
 
-The server half (`includes/plugin_config/upgrade_server.php`) only runs behind a wrapper that
-has already checked the buyer's purchase code with Envato; it does nothing when reached on its
-own, and an installation cannot be switched into an update server. The public wrapper is
-`api/upgrade.php` in the private `ucm-web` repository, which owns the Envato token, the
-licence cache and the one-file installer's download. The in-app update check sends the licence
-code and the site address; a manual install, from GitHub or from the CodeCanyon download, never
-contacts the server and needs no code. The e2e suite stands in for the wrapper with
-`tests/e2e/fixtures/update-server.php`.
+The server half is not in this repository: it lives in the website repository (`ucm-web`,
+`api/server`), behind `api/upgrade.php`, which checks the buyer's purchase code with Envato
+and its cache, then answers from the demo installation, the tree being published. This
+repository has the client (`includes/plugin_config/class.upgrade.php` and the update check),
+and publishing a release is a merge to `master`. The in-app update check sends the licence
+code, the site address, the release, the PHP version and the plugin versions; a manual
+install, from GitHub or from the CodeCanyon download, never contacts the server and needs
+no code. The e2e suite stands in for the server with `tests/e2e/fixtures/update-server.php`.
 
 ## Upgrading
 

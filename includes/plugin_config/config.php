@@ -11,7 +11,7 @@ class module_config extends module_base
 	public function __construct() {
 		$this->module_name     = 'config';
 		$this->module_position = 40;
-		$this->version         = 2.443;
+		$this->version         = 2.444;
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -27,6 +27,7 @@ class module_config extends module_base
 	}
 
 	public function init() {
+		//2.444 - 2026-12-31 - the update server is no longer part of the product: it lives in the website repository (api/server), and this keeps only the client
 		//2.443 - 2026-12-31 - no call to curl_close(), deprecated in PHP 8.5 and a no-op since 8.0
 		//2.442 - 2026-12-31 - the update server file only runs behind ucm-web's licence check; the self-hosting switch and the file-based licence check are gone
 		//2.441 - 2026-12-30 - the update check says which PHP it runs, and a server whose release needs a newer one answers with a message instead of files
@@ -1052,7 +1053,7 @@ public static function js_combine($version, $reinit=false){
 			);
 		}
 
-		require_once _UCM_FOLDER . 'includes/plugin_config/class.upgrade_server.php';
+		require_once _UCM_FOLDER . 'includes/plugin_config/class.upgrade.php';
 		$post_fields = array(
 			'application'           => _APPLICATION_ID,
 			// Both are sent so the update server can check the purchase, and for nothing else.
@@ -1075,8 +1076,8 @@ public static function js_combine($version, $reinit=false){
 			// old protocol receives the update that teaches it this one.
 			'client_protocol'       => 2,
 			// Which vendor/ this install has, so the server only sends its own when
-			// the two differ. See ucm_upgrade_server::client_needs_libraries().
-			'libraries'             => ucm_upgrade_server::libraries_fingerprint( _UCM_FOLDER ),
+			// the two differ. See ucm_upgrade_manager::libraries_fingerprint().
+			'libraries'             => ucm_upgrade_manager::libraries_fingerprint( _UCM_FOLDER ),
 		);
 		$url         = module_config::c( 'ucm_upgrade_url', 'https://api.ultimateclientmanager.com/upgrade.php' );
 		if ( $url == 'http://ultimateclientmanager.com/api/upgrade.php' ) {
