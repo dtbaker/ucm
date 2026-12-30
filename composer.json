@@ -6,9 +6,9 @@
     "require": {
         "php": "^8.2",
         "ezyang/htmlpurifier": "^4.19",
-        "stripe/stripe-php": "^22.0",
+        "stripe/stripe-php": "^24.0",
         "dompdf/dompdf": "^3.1",
-        "phpmailer/phpmailer": "^6.9"
+        "phpmailer/phpmailer": "^7.5"
     },
     "require-dev": {
         "phpstan/extension-installer": "^1.4",
