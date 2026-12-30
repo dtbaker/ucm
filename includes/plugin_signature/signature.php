@@ -17,7 +17,7 @@ class module_signature extends module_base
 	public function __construct() {
 		$this->module_name     = 'signature';
 		$this->module_position = 450;
-		$this->version         = 2.212;
+		$this->version         = 2.213;
 	}
 
 	function init() {
@@ -25,6 +25,7 @@ class module_signature extends module_base
 		// 2.1 - 2014-07-09 - initial release
 		// 2.2 - 2014-07-12 - staff and customer signature from same login account support
 		// 2.21 - 2014-07-12 - staff and customer signature from same login account support
+		// 2.213 - 2026-12-30 - the signature popup only opens a job the signed-in user may see (their role's job permission and job data access), and only lets them sign it then
 		// 2.212 - 2026-12-30 - the public signature link is only answered when its hash checks out, and the job and task from the popup are only taken from a signed-in user; reported privately by Peter Wilfahrt (@p-w)
 		// 2.211 - 2026-10-17 - 4.0.0 relaunch: public pages no longer crash, PHP errors in the quote to invoice walk fixed
 
