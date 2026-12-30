@@ -11,7 +11,7 @@ class module_config extends module_base
 	public function __construct() {
 		$this->module_name     = 'config';
 		$this->module_position = 40;
-		$this->version         = 2.440;
+		$this->version         = 2.441;
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -27,6 +27,7 @@ class module_config extends module_base
 	}
 
 	public function init() {
+		//2.441 - 2026-12-30 - the update check says which PHP it runs, and a server whose release needs a newer one answers with a message instead of files
 		//2.440 - 2026-12-30 - an install step the update server refuses is reported as a failure, not a success; the release columns of the core and database rows read the same on every client
 		//2.437 - 2026-10-22 - saving the menu order checks the permission to edit settings
 		//2.436 - 2026-10-17 - release version on the upgrade page
@@ -1060,6 +1061,9 @@ public static function js_combine($version, $reinit=false){
 			// The release, so a server that compares releases offers the core files when
 			// only they changed. An old server ignores it and still reads current_version.
 			'release_version'       => _SCRIPT_VERSION,
+			// So a server whose release needs a newer PHP than this one runs can say so, rather
+			// than send files that would stop the site.
+			'php_version'           => PHP_VERSION,
 			'current_plugins'       => json_encode( $current_plugins ),
 			'current_files'         => json_encode( $current_files ),
 			'requested_plugin'      => $requested_plugin,

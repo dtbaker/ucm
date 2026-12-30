@@ -178,6 +178,33 @@ test.describe('Updating from an update server', () => {
     expect(Object.keys(data.licence_codes)).toEqual([LICENCE]);
   });
 
+  test('a client on a PHP the release does not run on is told so and sent nothing', async ({ request }) => {
+    const minimum = /MINIMUM_PHP\s*=\s*'([0-9.]+)'/.exec(readFileSync('includes/plugin_config/class.upgrade_server.php', 'utf8'))![1];
+    const ask = async (php?: string, extra: Record<string, string> = {}) => {
+      const response = await request.post(SERVER_URL.replace('http://localhost', ''), {
+        form: { installation_code: LICENCE, current_plugins: '{}', requested_plugin: 'config', client_protocol: '2', ...(php ? { php_version: php } : {}), ...extra },
+      });
+      expect(response.status()).toBe(200);
+      return JSON.parse(await response.text());
+    };
+
+    const refused = await ask('7.4.33');
+    expect(Object.keys(refused.available_updates.plugins)).toHaveLength(0);
+    expect(refused.available_updates.message).toContain('PHP 7.4.33');
+    expect(refused.available_updates.php_required).toBe(minimum);
+    // The refusal comes before any file, and before the one-file installer's zip.
+    const zip = await request.post(SERVER_URL.replace('http://localhost', ''), {
+      form: { installation_code: LICENCE, return_base_system_in_zip: '1', php_version: '7.4.33' },
+    });
+    expect(zip.headers()['content-type']).toContain('application/json');
+
+    // The minimum itself, a newer PHP, and a client that said nothing all get the real answer.
+    for (const php of [minimum, '9.9.9', undefined]) {
+      const answer = await ask(php);
+      expect(Object.keys(answer.available_updates.plugins)).toContain('config');
+    }
+  });
+
   test('every file in a download comes with a checksum that matches it', async ({ request }) => {
     const response = await request.post(SERVER_URL.replace('http://localhost', ''), {
       form: {

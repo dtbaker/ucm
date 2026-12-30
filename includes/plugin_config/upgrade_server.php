@@ -149,6 +149,19 @@ function ucm_upgrade_server_respond() {
 		return;
 	}
 
+	// A client that says which PHP it runs, and runs one this release no longer supports, is
+	// told so before any file is handed over: the files would stop its site. Clients from
+	// before 4.0.1 say nothing and cannot be told apart; they are offered the release as before.
+	$client_php = ucm_upgrade_server::client_php_version( isset( $_REQUEST['php_version'] ) ? $_REQUEST['php_version'] : null );
+	if ( ucm_upgrade_server::php_too_old( $client_php ) ) {
+		if ( ! headers_sent() ) {
+			header( 'Content-Type: application/json; charset=utf-8' );
+		}
+		echo json_encode( ucm_upgrade_server::php_refusal( $client_php ) );
+
+		return;
+	}
+
 	// The old one-file installer, and ucm-web/api/download_zip.php: the whole product in one
 	// zip, so a site installed from it is the same as one unzipped from CodeCanyon. It is
 	// built from the release's own file list, and nothing below applies to it. Only a valid
