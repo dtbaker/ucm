@@ -11,7 +11,7 @@ class module_config extends module_base
 	public function __construct() {
 		$this->module_name     = 'config';
 		$this->module_position = 40;
-		$this->version         = 2.441;
+		$this->version         = 2.442;
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -27,6 +27,7 @@ class module_config extends module_base
 	}
 
 	public function init() {
+		//2.442 - 2026-12-31 - the update server file only runs behind ucm-web's licence check; the self-hosting switch and the file-based licence check are gone
 		//2.441 - 2026-12-30 - the update check says which PHP it runs, and a server whose release needs a newer one answers with a message instead of files
 		//2.440 - 2026-12-30 - an install step the update server refuses is reported as a failure, not a success; the release columns of the core and database rows read the same on every client
 		//2.437 - 2026-10-22 - saving the menu order checks the permission to edit settings

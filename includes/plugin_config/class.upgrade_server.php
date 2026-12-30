@@ -31,6 +31,9 @@ class ucm_upgrade_server
 	 */
 	const MINIMUM_PHP = '8.2.0';
 
+	/** The verdict ucm-web's gate leaves in $GLOBALS['ucm_upgrade_licence']['status'] for a good code. */
+	const LICENCE_VALID = 'valid';
+
 	/**
 	 * Wire protocol the response advertises.
 	 *
@@ -570,6 +573,23 @@ class ucm_upgrade_server
 		}
 
 		return $value;
+	}
+
+	/**
+	 * The answer for a request that reached the server with no licence verdict: the same shape
+	 * as "nothing to update", so every client version shows the message and stops.
+	 */
+	public static function unverified_refusal() {
+		return array(
+			'available_updates' => array(
+				'message'          => 'Updates are not available from this address.',
+				'new_version'      => 0,
+				'plugins'          => array(),
+				'check_again'      => 0,
+				'licence_required' => true,
+			),
+			'licence_codes'     => array(),
+		);
 	}
 
 	/**
