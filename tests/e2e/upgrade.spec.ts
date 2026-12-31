@@ -1,37 +1,30 @@
 import { execSync } from 'child_process';
-import { readdirSync, readFileSync } from 'fs';
 import { test, expect, Page, APIRequestContext } from '@playwright/test';
 import { login, formAuthKey } from './seed';
 
 /**
- * A real update, over a real request.
+ * The client half of updating, driven over HTTP against a stand-in for the update server
+ * (tests/e2e/fixtures/update-server.php). Its one offer is the `config` plugin read from this
+ * working copy, so a successful update writes every file back byte for byte - which the git
+ * check at the end relies on: a working copy that is still clean afterwards is the proof that
+ * the bytes that arrived are the bytes that were sent.
  *
- * Updating is the most dangerous thing the application does to itself, and until now none
- * of it was exercised anywhere. tests/unit/UpgradeIntegrityTest.php covers the decisions -
- * enumeration, checksums, path safety - with no network in the way. This covers the leg
- * that one cannot: the client POSTing to a running update server and writing what comes
- * back onto disk.
- *
- * The installation updates itself from itself. includes/plugin_config/upgrade_server.php
- * is the server half and ships with the app, so the app on :8090 can serve it to itself
- * over localhost. The server and the client are therefore looking at the same files, and
- * a successful update writes every file back byte for byte - which the git check at the
- * end relies on: a working copy that is still clean afterwards is the proof that the
- * bytes that arrived are the bytes that were sent.
- *
- * The `config` plugin is the one updated here deliberately: it is the plugin this code
- * lives in, so nothing outside this scope is touched even if something goes wrong.
+ * The real server lives in the website repository, which tests it. tests/unit/UpgradeClientTest.php
+ * covers the client's decisions - checksums, path safety - with no network in the way; this covers
+ * the leg that one cannot: the client POSTing to a running server and writing what comes back.
+ * The `config` plugin is the one updated here deliberately: it is the plugin this code lives in,
+ * so nothing outside this scope is touched even if something goes wrong.
  */
 
 const SETTINGS_URL = '/?m[]=config&p[]=config_settings&_process=save_config';
 const UPGRADE_URL = '/?m[]=config&p[]=config_upgrade';
 const SERVER_URL = 'http://localhost/tests/e2e/fixtures/update-server.php';
-const SERVER_FILE = '/includes/plugin_config/upgrade_server.php';
 const SCOPE = 'includes/plugin_config';
 
 /** Purchase codes the test wrapper (tests/e2e/fixtures/update-server.php) knows. */
 const LICENCE = '00000000-e2e0-4000-8000-000000000001';
 const OTHER_ITEM = '00000000-e2e0-4000-8000-000000000002';
+const PHP_TOO_OLD = '00000000-e2e0-4000-8000-000000000003';
 
 /** Settings this spec changes, and what they were before it started. */
 const CHANGED = ['ucm_upgrade_url', '_installation_code'] as const;
@@ -106,135 +99,6 @@ test.describe('Updating from an update server', () => {
     await page.close();
   });
 
-  test('the update server answers without a warning in the body', async ({ request }) => {
-    const response = await request.post(SERVER_URL.replace('http://localhost', ''), {
-      form: { installation_code: LICENCE, current_plugins: '{}', requested_plugin: 'config', client_protocol: '2' },
-    });
-    expect(response.status()).toBe(200);
-    const body = await response.text();
-    // A bare request used to read two $_REQUEST keys with no isset(), so under E_ALL the
-    // warnings landed in front of the JSON and the client's json_decode() returned null.
-    expect(body.trimStart().startsWith('{'), `response should be JSON, got: ${body.slice(0, 200)}`).toBe(true);
-    const data = JSON.parse(body);
-    expect(data.protocol).toBeGreaterThanOrEqual(2);
-    expect(data.available_updates.plugins.config.files.length).toBeGreaterThan(0);
-  });
-
-  test('the server file answers nothing when it is reached directly', async ({ request }) => {
-    // Only a wrapper that has checked the purchase code may run it. Anyone else's request for
-    // the file itself, with or without a code, is a 404 and no files.
-    for (const code of [null, LICENCE]) {
-      const form: Record<string, string> = { current_plugins: '{}', requested_plugin: 'config', get_file_contents: '1', client_protocol: '2' };
-      if (code !== null) form.installation_code = code;
-      const response = await request.post(SERVER_FILE, { form, failOnStatusCode: false });
-      expect(response.status(), `code ${code}`).toBe(404);
-      expect(await response.text()).not.toContain('available_updates');
-    }
-  });
-
-  test('a request the wrapper left no licence verdict for is refused, whatever it asks for', async ({ request }) => {
-    const path = SERVER_URL.replace('http://localhost', '') + '?verdict=none';
-    for (const extra of [{}, { return_base_system_in_zip: '1', return_as_zip: '1' }]) {
-      const response = await request.post(path, {
-        form: { installation_code: LICENCE, current_plugins: '{}', requested_plugin: 'config', get_file_contents: '1', client_protocol: '2', ...extra },
-      });
-      expect(response.status()).toBe(200);
-      expect(response.headers()['content-type']).toContain('application/json');
-      const data = JSON.parse(await response.text());
-      expect(Object.keys(data.available_updates.plugins)).toHaveLength(0);
-      expect(data.available_updates.licence_required).toBe(true);
-      expect(data.available_updates.message).toContain('not available from this address');
-      expect(data.licence_codes).toEqual([]);
-    }
-  });
-
-  test('a valid code is answered with the item it is for', async ({ request }) => {
-    const response = await request.post(SERVER_URL.replace('http://localhost', ''), {
-      form: { installation_code: LICENCE, current_plugins: '{}', requested_plugin: 'config', client_protocol: '2' },
-    });
-    const data = JSON.parse(await response.text());
-    expect(Object.keys(data.licence_codes)).toEqual([LICENCE]);
-  });
-
-  test('a client on a PHP the release does not run on is told so and sent nothing', async ({ request }) => {
-    const minimum = /MINIMUM_PHP\s*=\s*'([0-9.]+)'/.exec(readFileSync('includes/plugin_config/class.upgrade_server.php', 'utf8'))![1];
-    const ask = async (php?: string, extra: Record<string, string> = {}) => {
-      const response = await request.post(SERVER_URL.replace('http://localhost', ''), {
-        form: { installation_code: LICENCE, current_plugins: '{}', requested_plugin: 'config', client_protocol: '2', ...(php ? { php_version: php } : {}), ...extra },
-      });
-      expect(response.status()).toBe(200);
-      return JSON.parse(await response.text());
-    };
-
-    const refused = await ask('7.4.33');
-    expect(Object.keys(refused.available_updates.plugins)).toHaveLength(0);
-    expect(refused.available_updates.message).toContain('PHP 7.4.33');
-    expect(refused.available_updates.php_required).toBe(minimum);
-    // The refusal comes before any file, and before the one-file installer's zip.
-    const zip = await request.post(SERVER_URL.replace('http://localhost', ''), {
-      form: { installation_code: LICENCE, return_base_system_in_zip: '1', php_version: '7.4.33' },
-    });
-    expect(zip.headers()['content-type']).toContain('application/json');
-
-    // The minimum itself, a newer PHP, and a client that said nothing all get the real answer.
-    for (const php of [minimum, '9.9.9', undefined]) {
-      const answer = await ask(php);
-      expect(Object.keys(answer.available_updates.plugins)).toContain('config');
-    }
-  });
-
-  test('every file in a download comes with a checksum that matches it', async ({ request }) => {
-    const response = await request.post(SERVER_URL.replace('http://localhost', ''), {
-      form: {
-        installation_code: LICENCE,
-        current_plugins: '{}',
-        requested_plugin: 'config',
-        get_file_contents: '1',
-        client_protocol: '2',
-      },
-    });
-    const data = JSON.parse(await response.text());
-    const update = data.available_updates.plugins.config;
-    const names = Object.keys(update.file_contents);
-    expect(names.length).toBeGreaterThan(0);
-
-    const { createHash } = await import('crypto');
-    for (const name of names) {
-      const body = Buffer.from(update.file_contents[name], 'base64');
-      expect(update.file_checksums[name], `${name} should carry a checksum`).toBeTruthy();
-      expect(createHash('sha256').update(body).digest('hex'), `${name} checksum`).toBe(update.file_checksums[name]);
-    }
-  });
-
-  test('a newer release is offered with no plugin bump, to a client that says which it runs', async ({ request }) => {
-    // Every plugin at a version far above anything on the server, so no plugin is offered
-    // and the core rows can only be there because of the release.
-    const current: Record<string, string> = {};
-    for (const entry of readdirSync('includes')) {
-      if (entry.startsWith('plugin_')) current[entry.slice('plugin_'.length)] = '999';
-    }
-    const release = /define\(\s*'_SCRIPT_VERSION',\s*'([^']+)'/.exec(readFileSync('init.php', 'utf8'))![1];
-    const ask = async (extra: Record<string, string>) => {
-      const response = await request.post(SERVER_URL.replace('http://localhost', ''), {
-        form: { installation_code: LICENCE, current_plugins: JSON.stringify(current), client_protocol: '2', ...extra },
-      });
-      expect(response.status()).toBe(200);
-      return (await response.text()).trim();
-    };
-
-    const older = JSON.parse(await ask({ release_version: '3.555' }));
-    expect(Object.keys(older.available_updates.plugins)).toEqual(['corefiles', 'database']);
-    const core = older.available_updates.plugins.corefiles;
-    expect(core.installed_version).toBe('3.555');
-    expect(core.available_version).toBe(release);
-    expect(core.description).toContain(`${release}: `);
-    expect(core.files).toContain('init.php');
-
-    // The same release, and a client that sends none at all, get the empty answer.
-    expect(await ask({ release_version: release })).toBe('');
-    expect(await ask({})).toBe('');
-  });
-
   test('an upgrade with no form auth key is refused', async ({ page }) => {
     await login(page);
     const before = workingCopy();
@@ -298,6 +162,36 @@ test.describe('Updating from an update server', () => {
       expect(data.message).toContain('was not recognised');
       expect(data.message).not.toContain('installed</strong> successfully');
       expect(workingCopy(), 'a refused download must not write anything').toBe(before);
+    } finally {
+      await saveSettings(page, await openSettings(page), { _installation_code: LICENCE });
+    }
+  });
+
+  test('a server that says the release needs a newer PHP is believed, and nothing is installed', async ({ page }) => {
+    await login(page);
+    const key = await openSettings(page);
+    await saveSettings(page, key, { _installation_code: PHP_TOO_OLD });
+    try {
+      const before = workingCopy();
+      const check = await page.request.post(UPGRADE_URL, {
+        form: { check_upgrade: 'yes', form_auth_key: await formAuthKey(page) },
+        failOnStatusCode: false,
+      });
+      const body = await check.text();
+      expect(body).toContain('needs PHP 8.5 or newer');
+      expect(body).not.toContain('Update to plugin');
+
+      const result = await postUpgrade(page.request, {
+        install_upgrade: 'yes',
+        via_ajax: 'yes',
+        plugin_name: 'config',
+        form_auth_key: await formAuthKey(page),
+      });
+      const data = JSON.parse(result.body);
+      expect(data.success).toBeFalsy();
+      expect(data.message).toContain('needs PHP 8.5 or newer');
+      expect(data.message).not.toContain('installed</strong> successfully');
+      expect(workingCopy(), 'a refused release must not write anything').toBe(before);
     } finally {
       await saveSettings(page, await openSettings(page), { _installation_code: LICENCE });
     }

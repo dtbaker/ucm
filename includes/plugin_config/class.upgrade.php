@@ -22,6 +22,24 @@ class ucm_upgrade_manager
 		'upgrade_ignore.txt',
 	);
 
+	/**
+	 * Which set of Composer libraries this installation has, or '' when it has none.
+	 *
+	 * Sent with every update check so the server only sends its own vendor/ when the two differ.
+	 * Composer writes installed.json from the exact package versions it installed, so two
+	 * installs with the same file have the same vendor/. The server compares this value, so it
+	 * is part of the protocol: tests/unit/UpgradeClientTest.php pins it, and so does the
+	 * server's own test in the website repository.
+	 */
+	public static function libraries_fingerprint( $root ) {
+		$file = $root . 'vendor/composer/installed.json';
+		if ( ! is_file( $file ) ) {
+			return '';
+		}
+
+		return (string) hash_file( 'sha256', $file );
+	}
+
 	public function __construct() {
 
 		if ( is_file( _UCM_FOLDER . 'upgrade_ignore.txt' ) ) {
