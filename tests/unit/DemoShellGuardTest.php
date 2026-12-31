@@ -66,4 +66,27 @@ class DemoShellGuardTest extends TestCase {
 		$this->assertSame( '', ucm_demo_command( array(), '', "php\0-q\0reset.php\0", 'reset.php' ) );
 		$this->assertSame( '', ucm_demo_command( array( 'reset.php' ), false, "php\0other.php\0x\0", 'reset.php' ) );
 	}
+
+	public function test_the_database_upgrade_is_shell_only_and_demo_only() {
+		// custom/demo/upgrade.php sits in the web root and changes the schema, so it has the same
+		// two guards as reset.php, checked before it loads the application.
+		$source = file_get_contents( dirname( __DIR__, 2 ) . '/custom/demo/upgrade.php' );
+		$guard  = strpos( $source, 'ucm_demo_is_shell( PHP_SAPI, $_SERVER )' );
+		$demo   = strpos( $source, '! defined( \'_DEMO_MODE\' ) || ! _DEMO_MODE' );
+		$boot   = strpos( $source, "require_once \$root . '/init.php'" );
+
+		$this->assertNotFalse( $guard, 'upgrade.php must refuse a web request' );
+		$this->assertNotFalse( $demo, 'upgrade.php must refuse to run outside demo mode' );
+		$this->assertNotFalse( $boot );
+		$this->assertLessThan( $boot, $guard );
+		$this->assertLessThan( $boot, $demo );
+	}
+
+	public function test_the_manual_upgrade_button_and_the_deployment_run_the_same_function() {
+		$root = dirname( __DIR__, 2 );
+		$this->assertStringContainsString( 'ucm_upgrade_manager::run_database_upgrades()', file_get_contents( $root . '/includes/plugin_config/pages/config_upgrade.php' ) );
+		$this->assertStringContainsString( 'ucm_upgrade_manager::run_database_upgrades(', file_get_contents( $root . '/custom/demo/upgrade.php' ) );
+		// The trusted flag is how demo mode lets the deployment record a theme plugin's version.
+		$this->assertStringContainsString( '_DEMO_MODE && ! self::$trusted_writer', file_get_contents( $root . '/includes/plugin_config/config.php' ) );
+	}
 }

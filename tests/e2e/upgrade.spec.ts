@@ -197,6 +197,21 @@ test.describe('Updating from an update server', () => {
     }
   });
 
+  test('Run Manual Upgrades checks every plugin and says it all worked', async ({ page }) => {
+    // The same function the demo's deployment runs from a shell (custom/demo/upgrade.php), so it
+    // is covered here for both: every plugin is named, none fails, and the page ends in success.
+    test.setTimeout(120000);
+    await login(page);
+    const key = await formAuthKey(page);
+    const result = await postUpgrade(page.request, { run_upgrade: 'yes', form_auth_key: key });
+
+    expect(result.status).toBe(200);
+    expect(result.body).toContain('Checking plugin:');
+    expect(result.body).toContain('Success! Everything worked.');
+    expect(result.body).not.toContain('class="error_text">failed');
+    expect(result.body).not.toMatch(/\b(Warning|Notice|Deprecated|Fatal error)<\/b>:/);
+  });
+
   test('an installation already up to date is offered nothing', async ({ page }) => {
     // The server here is this same installation, so there is genuinely nothing to send.
     // An update mechanism that offers an update anyway is one that never stops nagging.

@@ -576,36 +576,8 @@ if ( isset( $_REQUEST['process_upgrade'] ) && isset( $_REQUEST['via_ajax'] ) ) {
 
 	// runs the manual update button
 
-	$new_system_version = module_config::current_version();
-	$fail               = false;
-	$set_versions       = array();
-	foreach ( $plugins as $plugin_name => $p ) {
-		if ( ! $p->is_plugin_enabled() ) {
-			$p->init();
-		}
-		echo "Checking plugin: <span style='text-decoration:underline;'>$plugin_name</span> - Current Version: " . $p->get_plugin_version() . ".... ";
-		if ( $version = $p->install_upgrade() ) {
-			echo '<span class="success_text">all good</span>';
-			$set_versions[ $plugin_name ] = $version;
-			$new_system_version           = max( $version, $new_system_version );
-		} else {
-			$fail = true;
-			echo '<span class="error_text">failed</span> ';
-		}
-		echo '<br>';
-	}
-	// all done?
-
-	//if(isset($set_versions['config'])){
-	// config db worked.
-	foreach ( $plugins as $plugin_name => $p ) {
-		if ( isset( $set_versions[ $plugin_name ] ) ) {
-			$p->init();
-			$p->set_installed_plugin_version( $set_versions[ $plugin_name ] );
-		}
-	}
-	//}
-	if ( $fail ) {
+	$upgrade_result = ucm_upgrade_manager::run_database_upgrades();
+	if ( $upgrade_result['fail'] ) {
 		print_header_message();
 		echo '<br><br>';
 		_e( 'Some things failed. Please go back and try again' );
@@ -613,8 +585,6 @@ if ( isset( $_REQUEST['process_upgrade'] ) && isset( $_REQUEST['via_ajax'] ) ) {
 		echo '<br><br><strong>';
 		_e( 'Success! Everything worked.' );
 		echo '</strong>';
-		module_config::set_system_version( $new_system_version );
-		module_config::save_config( 'last_update', time() );
 	}
 
 	if ( isset( $setup_upgrade_hack ) ) {

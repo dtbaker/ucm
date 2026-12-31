@@ -128,6 +128,20 @@ jobs:
         env:
           DEMO_DEPLOY_PATH: ${{ secrets.DEMO_DEPLOY_PATH }}
         run: ssh demo "find '$DEMO_DEPLOY_PATH/temp' -maxdepth 1 -name 'cache-*' -delete"
+      - name: Bring the database up to date with the new files
+        # What Settings > Upgrade > "Run Manual Upgrades" does for a buyer: each plugin's database
+        # changes for the versions it has not had yet, and the record of which version it is. It
+        # has to come before anything reads the database, which is why it is ahead of the login
+        # repair. Safe when there is nothing to do. A non-zero exit stops the deploy with the
+        # list of plugins that failed. See custom/demo/upgrade.php.
+        id: upgrade
+        env:
+          DEMO_DEPLOY_PATH: ${{ secrets.DEMO_DEPLOY_PATH }}
+        run: |
+          output=$(ssh demo "cd '$DEMO_DEPLOY_PATH' && php -q custom/demo/upgrade.php")
+          echo "$output"
+          # Anything that moved means the snapshot is of the old schema; see the step below.
+          if grep -Eq '^Upgraded: [1-9]' <<<"$output"; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - name: Repair the demo logins, and take the first snapshot if there is none
         # The sample admin, customer and staff logins need to exist, with their password
         # stored as a hash, which the install data does not do. The snapshot is what the
@@ -139,7 +153,7 @@ jobs:
         # stops the deploy here, with the script's own message above it.
         env:
           DEMO_DEPLOY_PATH: ${{ secrets.DEMO_DEPLOY_PATH }}
-        run: ssh demo "cd '$DEMO_DEPLOY_PATH' && php=/usr/local/php82/bin/php && { [ -x \$php ] || php=php; } && UCM_DEMO_ACTION=ensure \$php -q custom/demo/reset.php ensure"
+        run: ssh demo "cd '$DEMO_DEPLOY_PATH' && UCM_DEMO_ACTION=ensure php -q custom/demo/reset.php ensure"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '20'
@@ -158,7 +172,7 @@ jobs:
         if: steps.seed.outputs.seeded == 'true'
         env:
           DEMO_DEPLOY_PATH: ${{ secrets.DEMO_DEPLOY_PATH }}
-        run: ssh demo "cd '$DEMO_DEPLOY_PATH' && php=/usr/local/php82/bin/php && { [ -x \$php ] || php=php; } && UCM_DEMO_ACTION=seeded \$php -q custom/demo/reset.php seeded"
+        run: ssh demo "cd '$DEMO_DEPLOY_PATH' && UCM_DEMO_ACTION=seeded php -q custom/demo/reset.php seeded"
       - name: Save the changes to the sample data in the snapshot
         # For a demo made by an earlier version, which the seed brings up to date instead of
         # making again (today: the vendors, which move from the old Vendors plugin into
@@ -168,7 +182,15 @@ jobs:
         if: steps.seed.outputs.migrated == 'true'
         env:
           DEMO_DEPLOY_PATH: ${{ secrets.DEMO_DEPLOY_PATH }}
-        run: ssh demo "cd '$DEMO_DEPLOY_PATH' && php=/usr/local/php82/bin/php && { [ -x \$php ] || php=php; } && UCM_DEMO_ACTION=snapshot \$php -q custom/demo/reset.php snapshot"
+        run: ssh demo "cd '$DEMO_DEPLOY_PATH' && UCM_DEMO_ACTION=snapshot php -q custom/demo/reset.php snapshot"
+      - name: Save the upgraded database in the snapshot
+        # The daily reset puts the snapshot back. One taken before this release has the old
+        # schema, so without this the demo would be broken again by the next morning. Not on
+        # a deploy that changed nothing: that would only save whatever visitors did since.
+        if: steps.upgrade.outputs.changed == 'true'
+        env:
+          DEMO_DEPLOY_PATH: ${{ secrets.DEMO_DEPLOY_PATH }}
+        run: ssh demo "cd '$DEMO_DEPLOY_PATH' && UCM_DEMO_ACTION=snapshot php -q custom/demo/reset.php snapshot"
       - name: Smoke test
         env:
           DEMO_URL: ${{ secrets.DEMO_URL }}
