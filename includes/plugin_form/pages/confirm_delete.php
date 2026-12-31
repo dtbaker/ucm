@@ -69,7 +69,8 @@ ob_start();
 <?php
 $fieldset_data = array(
 	'heading'         => is_array( $form_data[0] ) ? $form_data[0] : array(
-		'title' => $form_data[0],
+		// The message names the record being deleted, which is whatever its owner typed.
+		'title' => htmlspecialchars( (string) $form_data[0], ENT_QUOTES, 'UTF-8' ),
 		'type'  => 'h3',
 	),
 	'elements_before' => ob_get_clean(),

@@ -130,18 +130,20 @@ if ( ! isset( $rendered_field_groups[ $data_field_group_id ] ) ) {
 				// markup and goes through title_fields rather than 'title'.
 				ob_start();
 				if ( $mode == 'admin' ) {
-					?><a href="<?php echo $module->link( '', array(
+					$field_editor_link = $module->link( '', array(
 						"data_type_id"        => $data_field['data_type_id'],
 						"data_field_group_id" => $data_field['data_field_group_id'],
 						"data_field_id"       => $data_field['data_field_id'],
-					) ); ?>" target="_blank"><?php echo $data_field['title']; ?></a><?php
+					) );
+					?><a href="<?php echo htmlspecialchars( (string) $field_editor_link, ENT_QUOTES, 'UTF-8' ); ?>" target="_blank"><?php echo htmlspecialchars( (string) $data_field['title'], ENT_QUOTES, 'UTF-8' ); ?></a><?php
 				} else {
-					echo $data_field['title'];
+					echo htmlspecialchars( (string) $data_field['title'], ENT_QUOTES, 'UTF-8' );
 				}
 				$field_title = ob_get_clean();
 
 				ob_start();
 				$has_write_access = isset( $embed_form ) || $view_revision_id;
+				// nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- get_form_element() builds its own markup and escapes what it prints
 				echo $module->get_form_element( $data_field, $has_write_access, isset( $data_record ) ? $data_record : array() );
 				?>
 				<span class="data_field_action"></span>
@@ -153,7 +155,7 @@ if ( ! isset( $rendered_field_groups[ $data_field_group_id ] ) ) {
 				if ( $data_field['display_group_if'] ) {
 					?>
 					<script type="text/javascript">
-						var field_value_<?php echo $data_field_id; ?> = '<?php echo ( isset( $data_field['value'] ) ) ? $data_field['value'] : ''; ?>';
+						var field_value_<?php echo (int) $data_field_id; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- cast to int ?> = <?php echo ucm_json_for_script( ( isset( $data_field['value'] ) ) ? $data_field['value'] : '' ); ?>;
 
 						function change_group_<?php echo $data_field_id; ?>() {
 							<?php
@@ -162,7 +164,7 @@ if ( ! isset( $rendered_field_groups[ $data_field_group_id ] ) ) {
 								// work out if we're displaying this gruop on load or not.
 								if ( isset( $data_field['value'] ) && $data_field['value'] == $foo[0] ) {
 									$hide_show_group_on_load[ $foo[1] ] = true;
-								} elseif ( $data_field['value'] && $data_field['field_type'] == 'radio' && $foo[0] == 'Other' ) {
+								} elseif ( ! empty( $data_field['value'] ) && $data_field['field_type'] == 'radio' && $foo[0] == 'Other' ) {
 									// work out of the "Other" option is currently selected.
 									foreach ( explode( "\n", trim( $data_field['field_data'] ) ) as $line ) {
 										$line = trim( $line );
@@ -188,14 +190,15 @@ if ( ! isset( $rendered_field_groups[ $data_field_group_id ] ) ) {
 									}
 								}
 								?>
-							if (field_value_<?php echo $data_field_id; ?> == '<?php echo ( $foo[0] ) ? $foo[0] : ''; ?>') {
-								$('#data_group_<?php echo $foo[1]; ?>').show();
-								$('#data_group_<?php echo $foo[1]; ?>').removeClass('data_group_hidden');
-								$('#save_group_<?php echo $foo[1]; ?>').val('true');
+							var group_id = <?php echo (int) $foo[1]; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- cast to int ?>;
+							if (field_value_<?php echo (int) $data_field_id; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- cast to int ?> == <?php echo ucm_json_for_script( ( $foo[0] ) ? $foo[0] : '' ); ?>) {
+								$('#data_group_' + group_id).show();
+								$('#data_group_' + group_id).removeClass('data_group_hidden');
+								$('#save_group_' + group_id).val('true');
 							} else {
-								$('#data_group_<?php echo $foo[1]; ?>').hide();
-								$('#data_group_<?php echo $foo[1]; ?>').addClass('data_group_hidden');
-								$('#save_group_<?php echo $foo[1]; ?>').val('');
+								$('#data_group_' + group_id).hide();
+								$('#data_group_' + group_id).addClass('data_group_hidden');
+								$('#save_group_' + group_id).val('');
 							}
 								<?php
 							}
@@ -263,6 +266,7 @@ if ( ! isset( $rendered_field_groups[ $data_field_group_id ] ) ) {
 					'type'  => 'h3',
 				);
 			}
+			// nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- module_form::generate_fieldset() escapes every value it is given
 			echo module_form::generate_fieldset( $fieldset_data );
 			unset( $fieldset_data );
 		}

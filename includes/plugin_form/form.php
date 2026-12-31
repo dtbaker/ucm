@@ -11,8 +11,9 @@ class module_form extends module_base
 	public function __construct() {
 		$this->module_name     = 'form';
 		$this->module_position = 11;
-		$this->version         = 2.278;
+		$this->version         = 2.279;
 	}
+	// 2.279 - 2026-12-31 - the delete confirmation escapes the record name in its message
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
 		if ( ! $module ) {
