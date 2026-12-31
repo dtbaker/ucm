@@ -11,7 +11,7 @@ class module_config extends module_base
 	public function __construct() {
 		$this->module_name     = 'config';
 		$this->module_position = 40;
-		$this->version         = 2.444;
+		$this->version         = 2.445;
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -27,6 +27,7 @@ class module_config extends module_base
 	}
 
 	public function init() {
+		//2.445 - 2026-12-31 - the database upgrade behind "Run Manual Upgrades" is ucm_upgrade_manager::run_database_upgrades(), so a deployment can run it; demo mode no longer stops it recording theme plugin versions
 		//2.444 - 2026-12-31 - the update server is no longer part of the product: it lives in the website repository (api/server), and this keeps only the client
 		//2.443 - 2026-12-31 - no call to curl_close(), deprecated in PHP 8.5 and a no-op since 8.0
 		//2.442 - 2026-12-31 - the update server file only runs behind ucm-web's licence check; the self-hosting switch and the file-based licence check are gone
@@ -395,9 +396,17 @@ class module_config extends module_base
 		}
 	}
 
+	/**
+	 * True only while ucm_upgrade_manager::run_database_upgrades() is running for a caller that is
+	 * not a visitor, so it can record plugin versions in demo mode. Nothing else sets it.
+	 *
+	 * @var bool
+	 */
+	public static $trusted_writer = false;
+
 	public static function save_config( $key, $val ) {
 
-		if ( _DEMO_MODE ) {
+		if ( _DEMO_MODE && ! self::$trusted_writer ) {
 			// dont save particular values
 			switch ( $key ) {
 				case 'system_base_dir':

@@ -23,6 +23,101 @@ class ucm_upgrade_manager
 	);
 
 	/**
+	 * Bring the database up to date with the plugin files on disk: for every plugin, run the
+	 * SQL for the versions it has not had yet, then record the version it now is.
+	 *
+	 * This is what the "Run Manual Upgrades" button does, and what a deployment that replaces the
+	 * files of a running site (the public demo's) has to do straight after, since replacing the
+	 * files is only half of an upgrade. It is safe to run when there is nothing to do.
+	 *
+	 * Progress is handed to $say as it happens, one line at a time and as HTML, because the
+	 * button shows it on the page; a caller with no page passes a function that strips the tags.
+	 *
+	 * Demo mode stops a visitor saving settings whose name contains "_theme", and a plugin's
+	 * recorded version is named like that for the theme plugins, so the version of those could
+	 * never be saved by the button on the demo. $trusted lifts that for the duration of this call,
+	 * for a caller that is not a visitor: a deployment, run from a shell.
+	 *
+	 * @param callable|null $say     Receives each line of progress. Default: echo it.
+	 * @param bool          $trusted True to save the versions even in demo mode.
+	 *
+	 * Returns what happened: whether it failed, the version each plugin is now, the plugins that
+	 * failed, the system version, and `changed`: the plugins whose recorded version was not the
+	 * version they are now, which is how a deployment knows the database really moved and that a
+	 * copy of it taken earlier is out of date.
+	 *
+	 * @return array{fail: bool, versions: array<string, float|string>, failed: string[], changed: string[], system_version: float|string}
+	 */
+	public static function run_database_upgrades( $say = null, $trusted = false ) {
+		global $plugins;
+		if ( null === $say ) {
+			$say = function ( $html ) {
+				echo $html;
+			};
+		}
+		$previous                       = module_config::$trusted_writer;
+		module_config::$trusted_writer  = $previous || $trusted;
+		try {
+			$new_system_version = module_config::current_version();
+			$fail               = false;
+			$failed             = array();
+			$set_versions       = array();
+			$recorded_before    = array();
+			foreach ( $plugins as $plugin_name => $p ) {
+				$recorded_before[ $plugin_name ] = (float) $p->get_installed_plugin_version();
+			}
+			foreach ( $plugins as $plugin_name => $p ) {
+				if ( ! $p->is_plugin_enabled() ) {
+					$p->init();
+				}
+				$say( "Checking plugin: <span style='text-decoration:underline;'>$plugin_name</span> - Current Version: " . $p->get_plugin_version() . ".... " );
+				// install_upgrade() reports on itself by echoing.
+				ob_start();
+				$version = $p->install_upgrade();
+				$say( (string) ob_get_clean() );
+				if ( $version ) {
+					$say( '<span class="success_text">all good</span>' );
+					$set_versions[ $plugin_name ] = $version;
+					$new_system_version           = max( $version, $new_system_version );
+				} else {
+					$fail     = true;
+					$failed[] = $plugin_name;
+					$say( '<span class="error_text">failed</span> ' );
+				}
+				$say( '<br>' );
+			}
+			// Record the versions only once every plugin has had its turn, so the config
+			// plugin's tables exist before anything is written into them.
+			foreach ( $plugins as $plugin_name => $p ) {
+				if ( isset( $set_versions[ $plugin_name ] ) ) {
+					$p->init();
+					$p->set_installed_plugin_version( $set_versions[ $plugin_name ] );
+				}
+			}
+			$changed = array();
+			foreach ( $set_versions as $plugin_name => $version ) {
+				if ( (float) $version !== $recorded_before[ $plugin_name ] ) {
+					$changed[] = $plugin_name;
+				}
+			}
+			if ( ! $fail ) {
+				module_config::set_system_version( $new_system_version );
+				module_config::save_config( 'last_update', time() );
+			}
+		} finally {
+			module_config::$trusted_writer = $previous;
+		}
+
+		return array(
+			'fail'           => $fail,
+			'versions'       => $set_versions,
+			'failed'         => $failed,
+			'changed'        => $changed,
+			'system_version' => $new_system_version,
+		);
+	}
+
+	/**
 	 * Which set of Composer libraries this installation has, or '' when it has none.
 	 *
 	 * Sent with every update check so the server only sends its own vendor/ when the two differ.

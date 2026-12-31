@@ -90,9 +90,11 @@ in it, so a deploy never deletes it and it is never served. A restore loads it i
 staging tables and swaps them in at once, so a broken snapshot leaves the demo as it was.
 `snapshot` repairs first and refuses to save while any login is still broken.
 
-Take a new snapshot whenever the demo data should change, and after any release that
-changes the database (Settings > Upgrade > Run Manual Upgrades first), or the next reset
-puts the old tables back.
+Take a new snapshot whenever the demo data should change. A release that changes the database
+needs nothing by hand: "Deploy to demo" runs `custom/demo/upgrade.php` (the same function as
+Settings > Upgrade > Run Manual Upgrades, `ucm_upgrade_manager::run_database_upgrades()`, told it
+is trusted so demo mode lets it record the theme plugins' versions) and, when any plugin's
+version moved, takes a new snapshot, so the next reset does not put the old tables back.
 
 **Why the logins needed repairing.** The install data stores the literal word `password` for
 the sample accounts. Since 4.0.0 that only works for the administrator, so the customer
