@@ -59,9 +59,9 @@ if ( isset( $_REQUEST['note_id'] ) ) {
 	}
 	?>
 	<?php module_form::print_form_open_tag( array( 'action' => ( $plugins['note']->link( 'note_edit', array( '_process' => 'save_note', 'owner_table' => $owner_table, 'owner_id' => $owner_id, 'note_id' => $note_id, ) ) ) ) ); ?>
-		<input type="hidden" name="note_id" value="<?php echo (int) $note_id; ?>" id="note_id">
-		<input type="hidden" name="options" value="<?php echo base64_encode( serialize( $options ) ); ?>">
-		<input type="hidden" name="rel_data" id="form_rel_data" value="<?php echo $note['rel_data']; ?>">
+		<input type="hidden" name="note_id" value="<?php echo (int) $note_id; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- cast to int ?>" id="note_id">
+		<input type="hidden" name="options" value="<?php echo htmlspecialchars( base64_encode( serialize( $options ) ), ENT_QUOTES, 'UTF-8' ); ?>">
+		<input type="hidden" name="rel_data" id="form_rel_data" value="<?php echo htmlspecialchars( (string) $note['rel_data'], ENT_QUOTES, 'UTF-8' ); ?>">
 
 		<?php include( 'note_edit.php' ); ?>
 

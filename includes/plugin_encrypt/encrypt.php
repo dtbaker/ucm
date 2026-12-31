@@ -17,7 +17,7 @@ class module_encrypt extends module_base
 	public function __construct() {
 		$this->module_name     = 'encrypt';
 		$this->module_position = 170;
-		$this->version         = 2.272;
+		$this->version         = 2.273; // 2.273 - 2026-12-31 - the unlock popup writes keys, values and links into its script as JSON strings
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {

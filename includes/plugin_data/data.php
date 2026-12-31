@@ -23,10 +23,17 @@ class module_data extends module_base
 	 */
 	public $ajax_edit = false;
 
+	/**
+	 * Set when a file field is rendered. Declared for the same reason as $ajax_edit.
+	 *
+	 * @var bool
+	 */
+	public $has_files = false;
+
 	public function __construct() {
 		$this->module_name     = 'data';
 		$this->module_position = 150;
-		$this->version         = 2.188;
+		$this->version         = 2.189;
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -44,6 +51,7 @@ class module_data extends module_base
 	public function init() {
 		$this->links     = array();
 		$this->user_types = array();
+		//2.189 - 2026-12-31 - escaped output on the data field screens: field titles, JavaScript values, checkbox list values and element attributes; no deprecation or warning on them
 		//2.187 - 2026-10-17 - menu icon help names the default theme
 		//2.186 - 2026-10-17 - 4.0.0 relaunch: delete permission checked, escaped output, upload folders blocked, PHP 8 fixes
 		//2.185 - 2017-05-02 - file path configuration
@@ -1433,7 +1441,7 @@ class module_data extends module_base
 				if ( in_array( strtolower( $key ), array( 'size', 'cols', 'rows', 'width', 'height' ) ) && (int) $val == 0 ) {
 					continue;
 				}
-				$attr .= ' ' . $key . '="' . $val . '"';
+				$attr .= ' ' . $key . '="' . htmlspecialchars( is_scalar( $val ) ? (string) $val : '', ENT_QUOTES, 'UTF-8' ) . '"';
 			}
 		}
 		// check for default values, these are cleared when submitting the form
@@ -1472,9 +1480,9 @@ class module_data extends module_base
 								$other = $value['other_val'];
 								unset( $value['other_val'] );
 							}
-							echo implode( ', ', array_keys( $value ) );
+							echo htmlspecialchars( implode( ', ', array_keys( $value ) ), ENT_QUOTES, 'UTF-8' );
 						}
-						echo ' ' . $other;
+						echo ' ' . htmlspecialchars( (string) $other, ENT_QUOTES, 'UTF-8' );
 						break;
 					case 'select':
 						if ( isset( $element['attributes'] ) ) {

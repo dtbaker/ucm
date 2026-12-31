@@ -786,7 +786,8 @@ test.describe('Form auth key, popups', () => {
   test('the encrypted field popup puts a token in its save urls', async ({ page }) => {
     await page.goto('/?m[]=encrypt&p[]=encrypt_popup&encrypt_field_id=1&encrypt_id=0&callback_id=x');
     const html = await page.content();
-    expect(html).toMatch(/_process=save_encrypt&form_auth_key=[a-f0-9]{32}/);
+    // The urls are written into the page's script as JSON strings, so the ampersand is \u0026.
+    expect(html).toMatch(/_process=save_encrypt(?:&|\\u0026)form_auth_key(?:=|\\u003D)[a-f0-9]{32}/);
   });
 
   test('saving an encryption key is refused without a token', async ({ page }) => {

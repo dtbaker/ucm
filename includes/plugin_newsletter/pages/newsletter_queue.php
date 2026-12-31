@@ -87,8 +87,8 @@ if ( isset( $_REQUEST['f'] ) && is_array( $_REQUEST['f'] ) ) {
 		<td width="70%" valign="top">
 
 			<?php module_form::print_form_open_tag( array( 'action' => '' ) ); ?>
-				<input type="hidden" name="newsletter_id" value="<?php echo (int) $newsletter_id; ?>">
-				<input type="hidden" name="send_id" value="<?php echo (int) $send_id; ?>">
+				<input type="hidden" name="newsletter_id" value="<?php echo (int) $newsletter_id; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- cast to int ?>">
+				<input type="hidden" name="send_id" value="<?php echo (int) $send_id; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- cast to int ?>">
 				<input type="hidden" name="_process" value="send_send">
 
 
@@ -147,7 +147,7 @@ if ( isset( $_REQUEST['f'] ) && is_array( $_REQUEST['f'] ) ) {
 								<?php } ?>
 								<td>
 									<?php if ( isset( $cache['_edit_link'] ) ) { ?>
-										<a href="<?php echo $cache['_edit_link']; ?>" class="" title="<?php _e( 'Edit' ); ?>"
+										<a href="<?php echo htmlspecialchars( $cache['_edit_link'], ENT_QUOTES, 'UTF-8' ); ?>" class="" title="<?php _e( 'Edit' ); ?>"
 										   target="_blank"><i class="fa fa-pencil"></i></a>
 									<?php } ?>
 								</td>
@@ -157,7 +157,7 @@ if ( isset( $_REQUEST['f'] ) && is_array( $_REQUEST['f'] ) ) {
 						?>
 						</tbody>
 					</table>
-					<?php echo $send_members_pagination['links']; ?>
+					<?php echo $send_members_pagination['links']; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- markup built by the pagination helper from numbers and links it escapes ?>
 				</div>
 
 				<?php
@@ -195,15 +195,15 @@ if ( isset( $_REQUEST['f'] ) && is_array( $_REQUEST['f'] ) ) {
 										if ( ! $problem_member['receive_email'] ) {
 											_e( 'Marked as do-not-email' );
 										} elseif ( $problem_member['unsubscribe_date'] && $problem_member['unsubscribe_date'] != '0000-00-00' ) {
-											echo _l( 'Unsubscribed on %s', print_date( $problem_member['unsubscribe_date'] ) );
+											echo htmlspecialchars( _l( 'Unsubscribed on %s', print_date( $problem_member['unsubscribe_date'] ) ), ENT_QUOTES, 'UTF-8' );
 										} elseif ( $problem_member['bounce_count'] >= module_config::c( 'newsletter_bounce_threshold', 3 ) ) {
-											echo _l( 'Bounced %s times', $problem_member['bounce_count'] );
+											echo htmlspecialchars( _l( 'Bounced %s times', $problem_member['bounce_count'] ), ENT_QUOTES, 'UTF-8' );
 										} elseif ( trim( $problem_member['email'] ) == '' ) {
 											echo _l( 'No email address' );
 										} elseif ( isset( $problem_member['reason'] ) && $problem_member['reason'] == 'doubleoptin' ) {
 											_e( 'Double opt-in incomplete on %s', print_date( $problem_member['time'] ) );
 										} elseif ( $problem_member['newsletter_blacklist_id'] ) {
-											echo _l( 'Unsubscribed on %s', print_date( $problem_member['unsubscribe_time2'], true ) );
+											echo htmlspecialchars( _l( 'Unsubscribed on %s', print_date( $problem_member['unsubscribe_time2'], true ) ), ENT_QUOTES, 'UTF-8' );
 										} else {
 											echo _l( 'Other error' );
 											print_r( $problem_member );
@@ -215,15 +215,15 @@ if ( isset( $_REQUEST['f'] ) && is_array( $_REQUEST['f'] ) ) {
 							?>
 							</tbody>
 						</table>
-						<?php echo $problem_members_pagination['links']; ?>
+						<?php echo $problem_members_pagination['links']; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- markup built by the pagination helper from numbers and links it escapes ?>
 					</div>
 				<?php } ?>
 
 				<p align="center">
 					<input type="button" name="cancel" value="<?php _e( 'Back / Cancel' ); ?>" class="submit_button"
-					       onclick="window.location.href='<?php echo module_newsletter::link_send( $newsletter_id ); ?>';">
+					       onclick="window.location.href=<?php echo htmlspecialchars( ucm_json_for_script( module_newsletter::link_send( $newsletter_id ) ), ENT_QUOTES, 'UTF-8' ); ?>;">
 					<input type="button" name="cancel" value="<?php _e( 'Add More Recipients' ); ?>" class="submit_button"
-					       onclick="window.location.href='<?php echo module_newsletter::link_send( $newsletter_id, false, $send_id ); ?>';">
+					       onclick="window.location.href=<?php echo htmlspecialchars( ucm_json_for_script( module_newsletter::link_send( $newsletter_id, false, $send_id ) ), ENT_QUOTES, 'UTF-8' ); ?>;">
 					<?php if ( $recipient_count > 0 ) { ?>
 						<input type="submit" name="send" value="<?php _e( 'Queue Newsletter for Sending' ); ?>"
 						       class="save_button submit_button">
@@ -235,8 +235,8 @@ if ( isset( $_REQUEST['f'] ) && is_array( $_REQUEST['f'] ) ) {
 		<td width="30%" valign="top">
 
 			<?php module_form::print_form_open_tag( array( 'action' => '' ) ); ?>
-				<input type="hidden" name="newsletter_id" value="<?php echo $newsletter_id; ?>">
-				<input type="hidden" name="send_id" value="<?php echo $send_id; ?>">
+				<input type="hidden" name="newsletter_id" value="<?php echo (int) $newsletter_id; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- cast to int ?>">
+				<input type="hidden" name="send_id" value="<?php echo (int) $send_id; // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- cast to int ?>">
 				<?php print_heading( array(
 					'type'  => 'h3',
 					'title' => 'Send Options',
@@ -261,6 +261,7 @@ if ( isset( $_REQUEST['f'] ) && is_array( $_REQUEST['f'] ) ) {
 						),
 					);
 				}
+				// nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- module_form::generate_fieldset() escapes every value it is given
 				echo module_form::generate_fieldset( array(
 					'class'    => 'tableclass tableclass_form tableclass_full',
 					'elements' => $send_elements,

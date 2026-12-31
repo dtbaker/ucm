@@ -102,18 +102,18 @@ if ( $encrypt_id ) {
 	<script type="text/javascript">
       var existing_encrypt_keys = {};
 			<?php foreach ($encryption_keys as $existing_encryption_key) { ?>
-      existing_encrypt_keys[<?php echo $existing_encryption_key['encrypt_key_id'];?>] = {
-          'public_key': '<?php echo $existing_encryption_key['public_key'];?>',
-          'secured_private_key': '<?php echo $existing_encryption_key['secured_private_key'];?>',
-          'e': '<?php echo $existing_encryption_key['e'];?>'
+      existing_encrypt_keys[<?php echo (int) $existing_encryption_key['encrypt_key_id'];?>] = {
+          'public_key': <?php echo ucm_json_for_script( $existing_encryption_key['public_key'] );?>,
+          'secured_private_key': <?php echo ucm_json_for_script( $existing_encryption_key['secured_private_key'] );?>,
+          'e': <?php echo ucm_json_for_script( $existing_encryption_key['e'] );?>
       };
 			<?php } ?>
       var rsa2 = {
-          e: '<?php echo isset( $encryption_key['e'] ) && strlen( $encryption_key['e'] ) ? $encryption_key['e'] : '010001';?>', // 010001 (65537 was the old value, this was bad!)
+          e: <?php echo ucm_json_for_script( isset( $encryption_key['e'] ) && strlen( $encryption_key['e'] ) ? $encryption_key['e'] : '010001' ); // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- written as a JSON string literal by ucm_json_for_script() ?>, // 010001 (65537 was the old value, this was bad!)
           bits: 1024,
-          public_key: '<?php echo isset( $encryption_key['public_key'] ) ? $encryption_key['public_key'] : '';?>',
+          public_key: <?php echo ucm_json_for_script( isset( $encryption_key['public_key'] ) ? $encryption_key['public_key'] : '' ); // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- written as a JSON string literal by ucm_json_for_script() ?>,
           private_key: {},
-          private_encrypted: '<?php echo isset( $encryption_key['secured_private_key'] ) ? $encryption_key['secured_private_key'] : '';?>', // this is what we get from our server.
+          private_encrypted: <?php echo ucm_json_for_script( isset( $encryption_key['secured_private_key'] ) ? $encryption_key['secured_private_key'] : '' ); // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- written as a JSON string literal by ucm_json_for_script() ?>, // this is what we get from our server.
           generate: function (passphrase) {
               // we generate a brand new key when creating a new encryption.
               var rsakey = new RSAKey();
@@ -174,7 +174,7 @@ if ( $encrypt_id ) {
           // decrypt our private key from the string.
           if (rsa2.decrypt_private_key(passphrase)) {
               do_crypt_success = true;
-              var raw = '<?php echo $encrypt['data'];?>';
+              var raw = <?php echo ucm_json_for_script( $encrypt['data'] ); // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- written as a JSON string literal by ucm_json_for_script() ?>;
               var decrypt = rsa2.decrypt(raw);
               //alert($('#decrypted_value').val().length);
               $('.password_box').hide();
@@ -184,12 +184,12 @@ if ( $encrypt_id ) {
               // but it's a start.
               $.ajax({
                   type: 'GET',
-                  url: '<?php echo $plugins['encrypt']->link( 'note_admin', array(
+                  url: <?php echo ucm_json_for_script( $plugins['encrypt']->link( 'note_admin', array( // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- the link is written as a JSON string literal by ucm_json_for_script()
 										'_process'         => 'encrypt_successful',
 										'form_auth_key'    => module_form::get_secure_key(),
 										'encrypt_field_id' => $encrypt_field_id,
 										'encrypt_id'       => $encrypt_id,
-									) );?>',
+									) ) );?>,
                   success: function () {
                       $('.unlocking_box').hide();
                       if (decrypt && decrypt.length > 0) {
@@ -215,12 +215,12 @@ if ( $encrypt_id ) {
           if (enc) {
               $.ajax({
                   type: 'POST',
-                  url: '<?php echo $plugins['encrypt']->link( 'note_admin', array(
+                  url: <?php echo ucm_json_for_script( $plugins['encrypt']->link( 'note_admin', array( // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- the link is written as a JSON string literal by ucm_json_for_script()
 										'_process'         => 'save_encrypt',
 										'form_auth_key'    => module_form::get_secure_key(),
 										'encrypt_field_id' => $encrypt_field_id,
 										'encrypt_id'       => $encrypt_id,
-									) );?>',
+									) ) );?>,
                   data: {
                       encrypt_key_id: $('#encrypt_key_id').val(),
                       data: enc
@@ -249,11 +249,11 @@ if ( $encrypt_id ) {
                   // it worked.
                   $.ajax({
                       type: 'POST',
-                      url: '<?php echo $plugins['encrypt']->link( 'note_admin', array(
+                      url: <?php echo ucm_json_for_script( $plugins['encrypt']->link( 'note_admin', array( // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- the link is written as a JSON string literal by ucm_json_for_script()
 												'_process'         => 'save_encrypt_key',
 												'form_auth_key'    => module_form::get_secure_key(),
 												'encrypt_field_id' => $encrypt_field_id,
-											) );?>',
+											) ) );?>,
                       data: {
                           encrypt_key_id: 0,
                           encrypt_key_name: name,
@@ -299,6 +299,7 @@ if ( $encrypt_id ) {
 	} else {
 		// no encryption saved yet for this field.
 		// let them pick
+		// nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- print_select_box() escapes the option text and values
 		echo print_select_box( $encryption_keys, 'encrypt_key_id', isset( $encrypt_field['encrypt_key_id'] ) ? $encrypt_field['encrypt_key_id'] : false, '', true, 'encrypt_key_name', false );
 		?>
 		<a href="#"

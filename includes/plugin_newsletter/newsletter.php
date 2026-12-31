@@ -16,7 +16,7 @@ class module_newsletter extends module_base
 	public $links;
 	public $newsletter_types;
 
-	public $version = 2.474;
+	public $version = 2.475; // 2.475 - 2026-12-31 - the send queue page escapes the edit link, the status text and the redirect buttons
 	// 2.474 - 2026-11-02 - stored send and member data is read without instantiating objects
 	// 2.473 - 2026-11-02 - removed an old commented-out block that evaluated the template body
 	// 2.471 - 2026-10-17 - newsletter list no longer warns about a newsletter with no template

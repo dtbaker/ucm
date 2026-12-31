@@ -230,14 +230,14 @@ if ( isset( $_REQUEST['process_upgrade'] ) && isset( $_REQUEST['via_ajax'] ) ) {
 				<?php
 				//exit;
 			} else {
-				$error    = "failed to download files ($plugin_name):";
+				$error    = "failed to download files (" . htmlspecialchars( (string) $plugin_name ) . "):";
 				$errors[] = $error;
 				echo '<span class="error_text">' . $error . '</span> ';
 			}
 			echo '<br>';
 			//$_REQUEST['run_upgrade'] = true; // so we do the DB update again down the bottom.
 		} else {
-			$error    = "Failed to start update ($plugin_name):";
+			$error    = "Failed to start update (" . htmlspecialchars( (string) $plugin_name ) . "):";
 			$errors[] = $error;
 			echo $error;
 		}
