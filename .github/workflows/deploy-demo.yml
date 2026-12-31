@@ -6,7 +6,8 @@
 # master replaces it. The host, account and key live in the `demo` environment's
 # secrets, not in this file.
 #
-# The server keeps its own config.local.php (database, secret, demo mode), its uploads and
+# The server keeps its own config.local.php (database, secret, demo mode), its .htaccess (where
+# SiteGround records the PHP version), its uploads and
 # its SSL challenge folder. Those are excluded from the sync, and rsync does not delete
 # what it excludes, so the exclude list is what protects them. Never add
 # --delete-excluded.
@@ -91,6 +92,9 @@ jobs:
       - name: Sync
         env:
           DEMO_DEPLOY_PATH: ${{ secrets.DEMO_DEPLOY_PATH }}
+        # The root .htaccess belongs to the server: SiteGround writes the subdomain's PHP version
+        # into it, so shipping the repository's copy silently put the demo back on its old PHP.
+        # The repository's file is only the rewrite to index.php, which the server's already has.
         # --checksum and no -t: the build stamps vendor/ with the time it ran, so comparing
         # times would resend those files on every run. Comparing content means a repeat
         # deploy of the same commit transfers (and touches) nothing.
@@ -100,6 +104,7 @@ jobs:
         run: |
           rsync -rlpgoDz --checksum --delete --itemize-changes \
             --exclude='/includes/config.local.php' \
+            --exclude='/.htaccess' \
             --exclude='/.well-known/' \
             --include='/temp/.htaccess' --include='/temp/index.php' --include='/temp/.gitkeep' \
             --exclude='/temp/*' \
