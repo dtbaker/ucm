@@ -237,6 +237,7 @@ if ( isset( $_REQUEST['process_upgrade'] ) && isset( $_REQUEST['via_ajax'] ) ) {
 			echo '<br>';
 			//$_REQUEST['run_upgrade'] = true; // so we do the DB update again down the bottom.
 		} else {
+			// nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string -- an error message, not SQL; the word "update" is what the rule matched
 			$error    = "Failed to start update (" . htmlspecialchars( (string) $plugin_name ) . "):";
 			$errors[] = $error;
 			echo $error;

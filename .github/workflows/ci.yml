@@ -137,6 +137,11 @@ jobs:
     # results go to the Security tab, where they can be worked through and then promoted
     # to blocking one rule at a time.
     #
+    # --jobs 1 is what made it repeatable. Two runs of the whole tree with one job returned the
+    # same 928 findings line for line, so an alert no longer appears and disappears between
+    # pull requests (a reappearing alert reopens, and the check went red for findings nobody
+    # had touched). It costs a few minutes; the job has twenty.
+    #
     # Do not gate anything on the NUMBER of findings here. Five local runs of this exact
     # command against one unchanged tree returned 937, 905, 912, 901 and 906, and this
     # job's own history shows 959-1050 across near-identical commits. The variance is all
@@ -176,7 +181,22 @@ jobs:
             --exclude 'includes/plugin_ticket/cron/mime_parser.php' \
             --exclude 'js/tiny_mce3.4.4' \
             --exclude-rule generic.nginx.security.request-host-used.request-host-used \
+            --jobs 1 \
             --sarif --output semgrep.sarif || true
+      - name: Leave out what a nosemgrep comment has accepted
+        # Semgrep writes a line it was told to ignore into the SARIF anyway, marked as suppressed,
+        # and code scanning does not read that mark: each one would show up as a new alert on the
+        # pull request. A nosemgrep comment names the reason, so those are the reviewed ones.
+        run: |
+          python3 - <<'PY'
+          import json
+          with open('semgrep.sarif') as f:
+              sarif = json.load(f)
+          for run in sarif.get('runs', []):
+              run['results'] = [r for r in run.get('results', []) if not r.get('suppressions')]
+          with open('semgrep.sarif', 'w') as f:
+              json.dump(sarif, f)
+          PY
       - uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v3
         with:
           sarif_file: semgrep.sarif
