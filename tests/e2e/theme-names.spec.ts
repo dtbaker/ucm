@@ -24,6 +24,8 @@ test( 'Settings > Theme lists the default theme first and the legacy theme last'
     .toEqual( { value: 'pro', text: 'Legacy Theme' } );
   expect( options.map( ( o ) => o.text ).join( ', ' ), 'nothing should still be called Metis' )
     .not.toMatch( /metis/i );
+  expect( options.find( ( o ) => o.value === 'shadcn' ), 'the Modern theme is a finished theme, not a preview' )
+    .toEqual( { value: 'shadcn', text: 'Modern' } );
   expect( options.filter( ( o ) => o.text === 'Default Theme' ), 'only one theme can be the default' )
     .toHaveLength( 1 );
 } );

@@ -25,13 +25,14 @@ class module_theme extends module_base
 	public function __construct() {
 		$this->module_name     = 'theme';
 		$this->module_position = 520;
-		$this->version         = 2.409;
+		$this->version         = 2.410;
 		// here because init() doesn't run on install.
 		hook_add( 'plugins_loaded', 'module_theme::hook_plugins_loaded' );
 		hook_add( 'page_header', 'module_theme::hook_page_header' );
 	}
 
 	public function init() {
+		// 2.410 - 2027-01-01 - the Modern theme is no longer labelled a preview
 		// 2.409 - 2026-10-17 - Metis is now named the Default Theme and listed first; Pro is the Legacy Theme, listed last
 		// 2.408 - 2026-10-17 - new SVG logo and favicon
 		// 2.407 - 2022-12-27 - php8.1 fixes
@@ -214,7 +215,7 @@ class module_theme extends module_base
 	 */
 	private const THEME_NAMES = array(
 		'metis'       => 'Default Theme',
-		'shadcn'      => 'Modern (preview)',
+		'shadcn'      => 'Modern',
 		'pro'         => 'Legacy Theme',
 		'whitelabel1' => 'White Label',
 	);
