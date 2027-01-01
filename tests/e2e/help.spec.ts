@@ -40,3 +40,25 @@ test.describe('The help button', () => {
     expect(page.url(), 'the panel should not navigate away from the screen').toContain('invoice');
   });
 });
+
+test.describe('The help panel on a friendly address with several segments', () => {
+  test('asks the help module for its article, not the page it is on', async ({ page }) => {
+    await login(page);
+    // Two modules in the path and a trailing slash: a relative request made from here lands
+    // under /invoice.invoice_admin/ and gets that page back instead of the article.
+    await page.goto('/invoice.invoice_admin/customer.customer_admin/');
+    await page.waitForLoadState('load');
+
+    const requests: string[] = [];
+    page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('help_article')) requests.push(r.url()); });
+
+    await page.locator('#header_help').click();
+    await expect(
+      page.locator('.modal-body .help_panel .help_panel_title'),
+      'the panel should hold a help article, not another screen',
+    ).toBeVisible({ timeout: 20000 });
+    expect(requests, 'the article is requested once').toHaveLength(1);
+    expect(new URL(requests[0]).pathname, 'from the site root').toMatch(/^\/(?:[^/]+\/)?index\.php$/);
+    expect(new URL(requests[0]).pathname, 'not from under the page the button is on').not.toContain('invoice.invoice_admin');
+  });
+});
