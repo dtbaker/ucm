@@ -11,7 +11,7 @@ class module_config extends module_base
 	public function __construct() {
 		$this->module_name     = 'config';
 		$this->module_position = 40;
-		$this->version         = 2.446;
+		$this->version         = 2.447;
 	}
 
 	public static function can_i( $actions, $name = false, $category = false, $module = false ) {
@@ -27,6 +27,7 @@ class module_config extends module_base
 	}
 
 	public function init() {
+		//2.447 - 2027-01-01 - the combined script and stylesheet files are renamed when a script or stylesheet changes, not only when the version does
 		//2.446 - 2026-12-31 - the upgrade page escapes the plugin name in its failure messages
 		//2.445 - 2026-12-31 - the database upgrade behind "Run Manual Upgrades" is ucm_upgrade_manager::run_database_upgrades(), so a deployment can run it; demo mode no longer stops it recording theme plugin versions
 		//2.444 - 2026-12-31 - the update server is no longer part of the product: it lives in the website repository (api/server), and this keeps only the client
@@ -638,7 +639,17 @@ class module_config extends module_base
 
 	public static function css_combine( $version, $reinit = false ) {
 		// combine and cache the css files into a single file.
-		$cache_name = 'cache-' . md5( serialize( self::$css_files ) . $version ) . '.css';
+		// As for the scripts: the name carries when each stylesheet last changed.
+		$stamp = '';
+		foreach ( self::$css_files as $css_file_info ) {
+			if ( strlen( $css_file_info[2] ) < 3 ) {
+				$css_path = 'includes/plugin_' . basename( $css_file_info[0] ) . '/css/' . basename( $css_file_info[1] );
+				if ( is_file( $css_path ) ) {
+					$stamp .= filemtime( $css_path ) . ',';
+				}
+			}
+		}
+		$cache_name = 'cache-' . md5( serialize( self::$css_files ) . $version . $stamp ) . '.css';
 		$cache_file = _UCM_FILE_STORAGE_DIR . 'temp/' . $cache_name;
 		if ( ! is_dir( _UCM_FILE_STORAGE_DIR . 'temp/' ) ) {
 			mkdir( _UCM_FILE_STORAGE_DIR . 'temp/' );
@@ -763,7 +774,17 @@ class module_config extends module_base
 			}
 		}
 
-		$cache_name = 'cache-' . md5( serialize( self::$js_files ) . $version ) . '.js';
+		// The name carries when each script last changed. It used to be the list of scripts and the
+		// version only, so an edited script was never picked up until the version number moved: a
+		// fix to help_panel.js sat behind the old combined file on every install that stayed on
+		// the same version, the demo among them.
+		$stamp = '';
+		foreach ( self::$js_files as $js_file_info ) {
+			if ( ! empty( $js_file_info['file_to_load'] ) && is_file( $js_file_info['file_to_load'] ) ) {
+				$stamp .= filemtime( $js_file_info['file_to_load'] ) . ',';
+			}
+		}
+		$cache_name = 'cache-' . md5( serialize( self::$js_files ) . $version . $stamp ) . '.js';
 		$cache_file = _UCM_FILE_STORAGE_DIR . 'temp/' . $cache_name;
 		if ( ! is_dir( _UCM_FILE_STORAGE_DIR . 'temp/' ) ) {
 			mkdir( _UCM_FILE_STORAGE_DIR . 'temp/' );

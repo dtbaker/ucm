@@ -44,7 +44,7 @@ class module_help extends module_base
 	public function __construct() {
 		$this->module_name     = 'help';
 		$this->module_position = 230;
-		$this->version         = 2.15;
+		$this->version         = 2.16;
 		// 2.15 - 2026-12-30 - no call to curl_close(), deprecated in PHP 8.5 and a no-op since 8.0
 	}
 
@@ -63,6 +63,7 @@ class module_help extends module_base
 	public function init() {
 		$this->links      = array();
 		$this->help_types = array();
+		//2.16 - 2027-01-01 - the help panel asks for its article at an absolute address, so it works from friendly urls with more than one segment
 		//2.14 - 2026-10-13 - documentation deep linking
 		//2.13 - 2016-20-30 - modal improvements
 		//2.12 - 2016-01-04 - help js
@@ -602,6 +603,7 @@ class module_help extends module_base
 		<script type="text/javascript">
         ucm.help.current_page = '<?php echo htmlspecialchars( self::page_key(), ENT_QUOTES ); ?>';
         ucm.help.current_slug = '<?php echo htmlspecialchars( $slug, ENT_QUOTES ); ?>';
+        ucm.help.article_url = <?php echo ucm_json_for_script( _BASE_HREF . 'index.php?m=help&p=help_article' ); ?>;
         ucm.help.docs_url = '<?php echo htmlspecialchars( self::docs_url( $slug ), ENT_QUOTES ); ?>';
         ucm.help.lang.help = '<?php echo htmlspecialchars( _l( 'Help' ), ENT_QUOTES ); ?>';
         ucm.help.lang.loading = '<?php echo htmlspecialchars( _l( 'Loading' ), ENT_QUOTES ); ?>';

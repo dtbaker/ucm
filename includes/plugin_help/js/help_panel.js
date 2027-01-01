@@ -15,6 +15,7 @@ ucm.help = {
     current_page: '',
     current_slug: '',
     docs_url: '',
+    article_url: '',
 
     lang: {
         'loading': 'Loading',
@@ -71,7 +72,10 @@ ucm.help = {
             load_callback: function ($modal) {
                 var $body = $modal.find('.help_popup_wrapper').text(t.lang.loading);
                 // Same origin. index.php fetches the documentation, this browser does not.
-                $.post('index.php?m=help&p=help_article', {
+                // An absolute address. A relative one resolves against the page's own path, and on
+                // a friendly address such as /customer.customer_admin_open/job.job_admin/ that lands
+                // inside it, so the request reached the job page instead of the help module.
+                $.post(t.article_url || '/index.php?m=help&p=help_article', {
                     display_mode: 'ajax',
                     slug: slug || '',
                     page_key: t.current_page || '',
